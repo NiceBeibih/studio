@@ -167,7 +167,7 @@ export default function MenuManager() {
         itemType: item.itemType,
         discountPercentage: item.discount?.percentage ? String(item.discount.percentage) : '',
         discountStartDate: item.discount?.startDate ? format(item.discount.startDate, 'yyyy-MM-dd') : "",
-        discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-M-dd') : "",
+        discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-MM-dd') : "",
       };
       if (item.itemType === 'steak') {
         form.reset({
