@@ -27,12 +27,12 @@ export type Order = {
   table: string;
   customer: {
     name: string;
-    phone: string;
-    type: "new" | "repeat";
-    location: string;
+    phone?: string;
+    type?: "new" | "repeat";
+    location?: string;
   };
   items: OrderItem[];
-  status: "open" | "closed";
+  status: "open" | "closed" | "reserved";
   total: number;
   createdAt: Date;
   mergedWith?: string[];
