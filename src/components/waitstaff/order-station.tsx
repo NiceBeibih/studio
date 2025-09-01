@@ -13,7 +13,6 @@ import {
   DialogTitle,
   DialogFooter,
   DialogTrigger,
-  DialogClose
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -47,13 +46,13 @@ const orderFormSchema = z.object({
 }).refine(data => data.customerType === 'new' ? (data.customerPhone && data.customerPhone.length > 0) : true, {
   message: "Phone number is required for new customers.",
   path: ["customerPhone"],
-}).refine(data => data.customerType === 'new' ? (data.customerLocation && data.customerLocation.length > 0) : true, {
+}).refine(data => data.customerType === 'repeat' ? true : (data.customerLocation && data.customerLocation.length > 0), {
     message: "Location is required for new customers.",
     path: ["customerLocation"],
 });
 
 const reservationFormSchema = z.object({
-    table: z.string().min(1),
+    tables: z.array(z.string()).nonempty({ message: "Please select at least one table." }),
     customerName: z.string().min(1, "Customer name is required."),
     notes: z.string().optional(),
 });
@@ -91,6 +90,7 @@ export default function OrderStation() {
   const reservationForm = useForm<ReservationFormValues>({
       resolver: zodResolver(reservationFormSchema),
       defaultValues: {
+          tables: [],
           customerName: "",
           notes: "",
       }
@@ -131,9 +131,8 @@ export default function OrderStation() {
     setIsOrderFormOpen(true);
   };
   
-  const openReservationForTable = (tableName: string) => {
-    setSelectedTable(tableName);
-    reservationForm.reset({ table: tableName, customerName: "", notes: "" });
+  const openReservationForm = () => {
+    reservationForm.reset({ tables: [], customerName: "", notes: "" });
     setIsReservationFormOpen(true);
   };
 
@@ -219,18 +218,22 @@ export default function OrderStation() {
   };
   
   const onReservationSubmit = (data: ReservationFormValues) => {
+    const mainTable = data.tables[0];
+    const mergedTables = data.tables.slice(1);
+
     const newReservation: Order = {
         id: `RES${Date.now()}`,
-        table: data.table,
+        table: mainTable,
         customer: { name: data.customerName },
         items: [],
         status: 'reserved',
         total: 0,
         createdAt: new Date(),
         notes: data.notes,
+        mergedWith: mergedTables.length > 0 ? mergedTables : undefined,
     };
     dataManager.orders.push(newReservation);
-    toast({ title: "Success", description: `Table ${data.table} reserved for ${data.customerName}.` });
+    toast({ title: "Success", description: `Table(s) ${data.tables.join(', ')} reserved for ${data.customerName}.` });
     
     refreshStateFromDataManager();
     setIsReservationFormOpen(false);
@@ -272,13 +275,6 @@ export default function OrderStation() {
         return;
     }
 
-    for (const sourceTable of mergeSourceTables) {
-       if (sourceTable === mergeDestTable) {
-          toast({ title: "Error", description: "Source and destination tables cannot be the same.", variant: "destructive" });
-          return;
-      }
-    }
-
     // Update destination order
     const existingMerged = destOrder.mergedWith || [];
     destOrder.mergedWith = [...new Set([...existingMerged, ...mergeSourceTables])];
@@ -293,7 +289,7 @@ export default function OrderStation() {
   
   return (
     <>
-      <div className="flex justify-end gap-4 mb-4">
+      <div className="flex justify-end gap-2 md:gap-4 mb-4">
         <Dialog open={isMergeTableDialogOpen} onOpenChange={(isOpen) => {
             setIsMergeTableDialogOpen(isOpen);
             if (!isOpen) {
@@ -321,12 +317,11 @@ export default function OrderStation() {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="merge-source-table">Meja Sumber (Hanya meja kosong)</Label>
+                  <Label>Meja Sumber (Hanya meja kosong)</Label>
                   <ScrollArea className="h-40 rounded-md border p-2">
                     <div className="space-y-2">
                      {tables
-                        .filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed')) // Only empty tables
-                        .filter(t => t.name !== mergeDestTable) // Not the same as destination
+                        .filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed') && t.name !== mergeDestTable)
                         .map(t => (
                             <div key={t.id} className="flex items-center space-x-2">
                                 <Checkbox 
@@ -357,7 +352,7 @@ export default function OrderStation() {
         </Dialog>
         <Dialog open={isReservationFormOpen} onOpenChange={setIsReservationFormOpen}>
             <DialogTrigger asChild>
-                <Button>
+                <Button onClick={openReservationForm}>
                     <CalendarClock className="mr-2 h-4 w-4"/> Buat Reservasi
                 </Button>
             </DialogTrigger>
@@ -365,22 +360,34 @@ export default function OrderStation() {
                 <DialogHeader><DialogTitle>Buat Reservasi Baru</DialogTitle></DialogHeader>
                 <Form {...reservationForm}>
                     <form id="reservation-form" onSubmit={reservationForm.handleSubmit(onReservationSubmit)} className="space-y-4 py-4">
-                        <FormField control={reservationForm.control} name="table" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Meja</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger><SelectValue placeholder="Pilih meja untuk reservasi..." /></SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {tables.filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed')).map(t => <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
                         <FormField control={reservationForm.control} name="customerName" render={({ field }) => (
                             <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <FormField control={reservationForm.control} name="tables" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Pilih Meja</FormLabel>
+                                <ScrollArea className="h-40 rounded-md border p-2">
+                                    {tables
+                                        .filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed'))
+                                        .map(t => (
+                                        <div key={t.id} className="flex items-center space-x-2 my-2">
+                                            <Checkbox
+                                                id={`res-${t.id}`}
+                                                checked={field.value?.includes(t.name)}
+                                                onCheckedChange={(checked) => {
+                                                    return checked
+                                                    ? field.onChange([...(field.value || []), t.name])
+                                                    : field.onChange(field.value?.filter((value) => value !== t.name))
+                                                }}
+                                            />
+                                            <label htmlFor={`res-${t.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                                {t.name}
+                                            </label>
+                                        </div>
+                                    ))}
+                                </ScrollArea>
+                                <FormMessage />
+                            </FormItem>
                         )}/>
                         <FormField control={reservationForm.control} name="notes" render={({ field }) => (
                             <FormItem><FormLabel>Catatan (Opsional)</FormLabel><FormControl><Textarea {...field} placeholder="Cth: Kursi bayi, dekat jendela" /></FormControl><FormMessage /></FormItem>
@@ -426,16 +433,16 @@ export default function OrderStation() {
                   Reservasi
                 </Badge>
               )}
-              <Utensils className="h-8 w-8 mb-2" />
-              <span className="font-bold font-headline text-lg">{table.name}</span>
-               {status === 'reserved' && <span className="text-xs text-accent-foreground">{order.customer.name}</span>}
+              <Utensils className="h-6 w-6 md:h-8 md:w-8 mb-2" />
+              <span className="font-bold font-headline text-base md:text-lg text-center">{table.name}</span>
+               {status === 'reserved' && <span className="text-xs text-center text-accent-foreground">{order.customer.name}</span>}
             </button>
           );
         })}
       </div>
 
       <Dialog open={isOrderFormOpen} onOpenChange={setIsOrderFormOpen}>
-        <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+        <DialogContent className="max-w-4xl h-full md:h-[90vh] flex flex-col">
           <DialogHeader className="flex-row items-center justify-between pr-6">
             <DialogTitle className="font-headline">{editingOrder?.status === 'reserved' ? `Mulai Pesanan untuk ${selectedTable}` : (editingOrder ? `Edit Pesanan untuk ${selectedTable}`: `Pesanan Baru untuk ${selectedTable}`)}</DialogTitle>
             {editingOrder && editingOrder.status === 'open' && (
@@ -473,7 +480,8 @@ export default function OrderStation() {
             )}
           </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 overflow-hidden flex-1">
-            <div className="flex flex-col space-y-4 overflow-y-auto pr-4">
+            <ScrollArea className="h-full">
+            <div className="flex flex-col space-y-4 pr-4">
                 <h3 className="font-semibold font-headline text-lg border-b pb-2">Detail Pelanggan</h3>
                  <Form {...orderForm}>
                     <form id="order-form" onSubmit={orderForm.handleSubmit(onOrderSubmit)} className="space-y-4">
@@ -506,7 +514,7 @@ export default function OrderStation() {
                            <strong>Catatan Reservasi:</strong> {editingOrder.notes}
                         </div>
                     )}
-                    <ScrollArea className="h-32">
+                    <ScrollArea className="h-24 md:h-32">
                       <div className="space-y-2 mt-2 pr-2">
                         {currentOrderItems.map(item => {
                             const menuItem = menuItemsData.find(m => m.id === item.menuItemId);
@@ -529,9 +537,10 @@ export default function OrderStation() {
                     </div>
                  </div>
             </div>
+            </ScrollArea>
             <div className="flex flex-col">
               <h3 className="font-semibold font-headline text-lg border-b pb-2">Menu</h3>
-              <div className="overflow-y-auto flex-1 mt-2 pr-1">
+              <ScrollArea className="flex-1 mt-2">
                  {menuItemsData.map(item => (
                      <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
                          <div>
@@ -543,13 +552,13 @@ export default function OrderStation() {
                               <Badge variant="destructive">Habis</Badge>
                             ) : (
                               <Button size="sm" variant="outline" onClick={() => handleAddItem(item.id)}>
-                                  <PlusCircle className="h-4 w-4 mr-2"/> Tambah
+                                  <PlusCircle className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">Tambah</span>
                               </Button>
                             )}
                          </div>
                      </div>
                  ))}
-              </div>
+                </ScrollArea>
             </div>
           </div>
           <DialogFooter>
@@ -561,3 +570,5 @@ export default function OrderStation() {
     </>
   );
 }
+
+    
