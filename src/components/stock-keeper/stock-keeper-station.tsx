@@ -8,7 +8,7 @@ import { PlusCircle, ArrowRight, ArrowLeft, XCircle, Trash2, ShoppingCart } from
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -216,7 +216,7 @@ export default function StockKeeperStation() {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Record Stock Change</DialogTitle>
-                        <CardDescription>Log a new stock transaction for {category}.</CardDescription>
+                        <DialogDescription>Log a new stock transaction for {category}.</DialogDescription>
                     </DialogHeader>
                     <Form {...logForm}>
                     <form onSubmit={logForm.handleSubmit(onLogSubmit)} className="space-y-6 py-4">
