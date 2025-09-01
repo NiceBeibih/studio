@@ -177,7 +177,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
                     <Menu className="h-6 w-6" />
                 </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-[12rem] p-0 flex flex-col bg-card">
+                <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
                     <NavContent />
                 </SheetContent>
             </Sheet>
