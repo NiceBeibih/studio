@@ -1,9 +1,14 @@
+import type { User } from './auth';
+
+export type MenuItemAvailability = "available" | "sold-out";
+
 export type MenuItem = {
   id: string;
   name: string;
   price: number;
   category: string;
   stock: number;
+  availability: MenuItemAvailability;
   discount?: {
     percentage: number;
     startDate: Date;
@@ -51,6 +56,25 @@ export type InventoryLog = {
     recordedBy: string; // username
 }
 
+// In a real application, this data would be in a database.
+// For this demo, we'll manage it in-memory.
+class UserManager {
+  public users: User[];
+
+  constructor() {
+    this.users = [
+        { id: 'admin', username: 'admin', role: 'admin', password: '123' },
+        { id: 'waiter1', username: 'pramusaji1', role: 'waitstaff', password: '123' },
+        { id: 'cashier1', username: 'kasir1', role: 'cashier', password: '123' },
+        { id: 'sk-kitchen', username: 'skkitchen', role: 'stock-keeper-kitchen', password: '123' },
+        { id: 'sk-floor', username: 'skfloor', role: 'stock-keeper-floor', password: '123' },
+        { id: 'sk-facility', username: 'skfacility', role: 'stock-keeper-facility', password: '123' },
+        { id: 'sk-factory', username: 'skfactory', role: 'stock-keeper-factory', password: '123' },
+        { id: 'qc-kitchen', username: 'qckitchen', role: 'quality-control-kitchen', password: '123' },
+    ];
+  }
+}
+
 class DataManager {
     private static instance: DataManager;
     public menuItems: MenuItem[];
@@ -58,15 +82,18 @@ class DataManager {
     public orders: Order[];
     public tables: { id: string; name: string }[];
     public inventoryLogs: InventoryLog[];
+    public userManager: UserManager;
 
     private constructor() {
+        this.userManager = new UserManager();
+
         this.menuItems = [
-            { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", stock: 20 },
-            { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", stock: 30 },
-            { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", stock: 15 },
-            { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", stock: 25 },
-            { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", stock: 50 },
-            { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", stock: 40, discount: {
+            { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", stock: 20, availability: "available" },
+            { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", stock: 30, availability: "available" },
+            { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", stock: 15, availability: "available" },
+            { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", stock: 25, availability: "available" },
+            { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", stock: 50, availability: "available" },
+            { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", stock: 40, availability: "available", discount: {
                 percentage: 10,
                 startDate: new Date(new Date().setDate(new Date().getDate() - 2)),
                 endDate: new Date(new Date().setDate(new Date().getDate() + 5)),

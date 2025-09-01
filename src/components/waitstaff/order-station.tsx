@@ -25,13 +25,14 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Trash, Utensils, Move } from "lucide-react";
+import { PlusCircle, Trash, Utensils, Move, Merge } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 const orderFormSchema = z.object({
   table: z.string().min(1),
@@ -48,11 +49,13 @@ type OrderFormValues = z.infer<typeof orderFormSchema>;
 
 export default function OrderStation() {
   const [orders, setOrders] = useState<Order[]>(dataManager.orders);
-  const [menuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
+  const [menuItemsData, setMenuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
   const [tables] = useState(dataManager.tables);
   const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
   const [isMoveTableDialogOpen, setIsMoveTableDialogOpen] = useState(false);
-  const [targetTable, setTargetTable] = useState('');
+  const [isMergeTableDialogOpen, setIsMergeTableDialogOpen] = useState(false);
+  const [moveTargetTable, setMoveTargetTable] = useState('');
+  const [mergeSourceTable, setMergeSourceTable] = useState('');
   const [currentOrderItems, setCurrentOrderItems] = useState<OrderItem[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
@@ -70,6 +73,7 @@ export default function OrderStation() {
   
   const refreshStateFromDataManager = () => {
     setOrders([...dataManager.orders]);
+    setMenuItemsData([...dataManager.menuItems]);
   }
 
   const openOrderForTable = (tableName: string) => {
@@ -102,7 +106,10 @@ export default function OrderStation() {
 
   const handleAddItem = (menuItemId: string) => {
     const item = menuItemsData.find(m => m.id === menuItemId);
-    if (!item) return;
+    if (!item || item.availability === 'sold-out') {
+      toast({ title: "Item not available", description: `${item?.name || 'Item'} is currently sold out.`, variant: "destructive" });
+      return;
+    }
 
     setCurrentOrderItems(prev => {
         const existing = prev.find(i => i.menuItemId === menuItemId);
@@ -176,30 +183,79 @@ export default function OrderStation() {
   };
   
   const handleMoveTable = () => {
-    if (!editingOrder || !targetTable) {
+    if (!editingOrder || !moveTargetTable) {
         toast({ title: "Error", description: "No order or target table selected.", variant: "destructive" });
         return;
     }
 
-    const isTargetTableOccupied = dataManager.orders.some(o => o.table === targetTable && o.status === 'open');
+    const isTargetTableOccupied = dataManager.orders.some(o => o.table === moveTargetTable && o.status === 'open');
     if (isTargetTableOccupied) {
         toast({ title: "Error", description: "Target table is already occupied.", variant: "destructive" });
         return;
     }
     
     dataManager.orders = dataManager.orders.map(o =>
-      o.id === editingOrder.id ? { ...o, table: targetTable } : o
+      o.id === editingOrder.id ? { ...o, table: moveTargetTable } : o
     );
 
-    toast({ title: "Success", description: `Order moved from ${editingOrder.table} to ${targetTable}.` });
+    toast({ title: "Success", description: `Order moved from ${editingOrder.table} to ${moveTargetTable}.` });
     refreshStateFromDataManager();
     setIsMoveTableDialogOpen(false);
+    setIsOrderFormOpen(false);
+    setEditingOrder(null);
+  }
+
+  const handleMergeTable = () => {
+    if (!editingOrder || !mergeSourceTable) {
+      toast({ title: "Error", description: "Source or destination table not specified.", variant: "destructive" });
+      return;
+    }
+    const sourceOrder = dataManager.orders.find(o => o.table === mergeSourceTable && o.status === 'open');
+    if (!sourceOrder) {
+      toast({ title: "Error", description: "Source table has no open order.", variant: "destructive" });
+      return;
+    }
+
+    const destinationOrder = editingOrder;
+    const mergedItems = [...destinationOrder.items];
+
+    sourceOrder.items.forEach(sourceItem => {
+      const existingItem = mergedItems.find(destItem => destItem.menuItemId === sourceItem.menuItemId);
+      if (existingItem) {
+        existingItem.quantity += sourceItem.quantity;
+      } else {
+        mergedItems.push(sourceItem);
+      }
+    });
+
+    const updatedDestinationOrder: Order = {
+      ...destinationOrder,
+      items: mergedItems,
+      total: mergedItems.reduce((acc, item) => acc + (item.price * item.quantity), 0),
+    };
+
+    // Close source order and update destination order
+    dataManager.orders = dataManager.orders
+      .map(o => (o.id === sourceOrder.id ? { ...o, status: 'closed' as const, total: 0 } : o))
+      .map(o => (o.id === destinationOrder.id ? updatedDestinationOrder : o));
+    
+    toast({ title: "Success", description: `Table ${mergeSourceTable} merged into ${destinationOrder.table}` });
+    
+    refreshStateFromDataManager();
+    setIsMergeTableDialogOpen(false);
     setIsOrderFormOpen(false);
     setEditingOrder(null);
   }
   
   return (
     <>
+      <div className="flex justify-end mb-4">
+        <DialogTrigger asChild>
+            <Button onClick={() => setIsMergeTableDialogOpen(true)} variant="outline">
+                <Merge className="mr-2 h-4 w-4"/> Gabung Meja
+            </Button>
+        </DialogTrigger>
+      </div>
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
         {tables.map((table) => {
           const isActive = orders.some((o) => o.table === table.name && o.status === "open");
@@ -223,7 +279,7 @@ export default function OrderStation() {
 
       <Dialog open={isOrderFormOpen} onOpenChange={setIsOrderFormOpen}>
         <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
-          <DialogHeader className="flex-row items-center justify-between">
+          <DialogHeader className="flex-row items-center justify-between pr-6">
             <DialogTitle className="font-headline">{editingOrder ? `Edit Order for ${selectedTable}` : `New Order for ${selectedTable}`}</DialogTitle>
             {editingOrder && (
                 <DialogTrigger asChild>
@@ -289,9 +345,15 @@ export default function OrderStation() {
                              <p className="font-medium">{item.name}</p>
                              <p className="text-sm text-muted-foreground">Rp{item.price.toLocaleString('id-ID')}</p>
                          </div>
-                         <Button size="sm" variant="outline" onClick={() => handleAddItem(item.id)}>
-                            <PlusCircle className="h-4 w-4 mr-2"/> Tambah
-                         </Button>
+                         <div className="flex items-center gap-2">
+                            {item.availability === 'sold-out' ? (
+                              <Badge variant="destructive">Habis</Badge>
+                            ) : (
+                              <Button size="sm" variant="outline" onClick={() => handleAddItem(item.id)}>
+                                  <PlusCircle className="h-4 w-4 mr-2"/> Tambah
+                              </Button>
+                            )}
+                         </div>
                      </div>
                  ))}
               </div>
@@ -311,7 +373,7 @@ export default function OrderStation() {
             </DialogHeader>
             <div className="py-4">
                 <Label htmlFor="target-table">Pilih Meja Tujuan</Label>
-                <Select onValueChange={setTargetTable}>
+                <Select onValueChange={setMoveTargetTable}>
                     <SelectTrigger id="target-table">
                         <SelectValue placeholder="Pilih meja..." />
                     </SelectTrigger>
@@ -326,8 +388,40 @@ export default function OrderStation() {
             </div>
             <DialogFooter>
                 <Button variant="ghost" onClick={() => setIsMoveTableDialogOpen(false)}>Batal</Button>
-                <Button onClick={handleMoveTable} disabled={!targetTable}>Pindahkan</Button>
+                <Button onClick={handleMoveTable} disabled={!moveTargetTable}>Pindahkan</Button>
             </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isMergeTableDialogOpen} onOpenChange={setIsMergeTableDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Gabung Meja</DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div>
+              <Label htmlFor="merge-source-table">Meja Sumber (Yang akan digabung)</Label>
+              <Select onValueChange={setMergeSourceTable}>
+                <SelectTrigger id="merge-source-table"><SelectValue placeholder="Pilih meja sumber..." /></SelectTrigger>
+                <SelectContent>
+                  {orders.filter(o => o.status === 'open').map(o => <SelectItem key={o.id} value={o.table}>{o.table}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="merge-dest-table">Meja Tujuan</Label>
+              <Select onValueChange={(val) => setEditingOrder(orders.find(o => o.table === val && o.status === 'open') || null)}>
+                <SelectTrigger id="merge-dest-table"><SelectValue placeholder="Pilih meja tujuan..." /></SelectTrigger>
+                <SelectContent>
+                  {orders.filter(o => o.status === 'open' && o.table !== mergeSourceTable).map(o => <SelectItem key={o.id} value={o.table}>{o.table}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsMergeTableDialogOpen(false)}>Batal</Button>
+            <Button onClick={handleMergeTable} disabled={!mergeSourceTable || !editingOrder}>Gabungkan</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

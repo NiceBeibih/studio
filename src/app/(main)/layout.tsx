@@ -14,13 +14,14 @@ import {
   Users,
   Warehouse,
   Package,
+  CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Role } from "@/lib/auth";
 
-type NavRole = 'admin' | 'waitstaff' | 'cashier' | 'stock-keeper';
+type NavRole = 'admin' | 'waitstaff' | 'cashier' | 'stock-keeper' | 'quality-control-kitchen';
 
 const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }[]> = {
   admin: [
@@ -39,6 +40,9 @@ const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }
   ],
   'stock-keeper': [
       { href: "/stock-keeper", label: "Stock Management", icon: <Package className="w-5 h-5" /> },
+  ],
+  'quality-control-kitchen': [
+      { href: "/quality-control/kitchen", label: "Kitchen Availability", icon: <CheckCircle2 className="w-5 h-5" /> },
   ]
 };
 
@@ -62,6 +66,9 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
       if (role.startsWith('stock-keeper')) {
         navRole = 'stock-keeper';
         baseRolePath = `/${navRole}`;
+      } else if (role.startsWith('quality-control')) {
+        navRole = 'quality-control-kitchen';
+        baseRolePath = `/quality-control/kitchen`;
       } else {
         navRole = role as NavRole;
         baseRolePath = `/${navRole}`;
@@ -75,6 +82,8 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
       if (role === 'waitstaff' && pathname === '/waitstaff') allowedPaths.push('/waitstaff');
       if (role === 'cashier' && pathname === '/cashier') allowedPaths.push('/cashier', '/cashier/billing');
       if (role.startsWith('stock-keeper') && pathname === '/stock-keeper') allowedPaths.push('/stock-keeper');
+      if (role.startsWith('quality-control') && pathname === '/quality-control') allowedPaths.push('/quality-control', '/quality-control/kitchen');
+
 
       const isAllowed = allowedPaths.some(p => pathname.startsWith(p));
       
@@ -101,6 +110,8 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
   let navRole: NavRole;
   if (userRole.startsWith('stock-keeper')) {
       navRole = 'stock-keeper';
+  } else if (userRole.startsWith('quality-control')) {
+      navRole = 'quality-control-kitchen';
   } else {
       navRole = userRole as NavRole;
   }

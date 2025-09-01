@@ -14,12 +14,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { userManager, type User, type Role } from "@/lib/auth";
+import { dataManager } from "@/lib/data";
+import type { User, Role } from "@/lib/auth";
 
 const formSchema = z.object({
   id: z.string().optional(),
   username: z.string().min(3, "Username must be at least 3 characters."),
-  role: z.enum(["waitstaff", "cashier", "stock-keeper-kitchen", "stock-keeper-floor", "stock-keeper-facility", "stock-keeper-factory"]),
+  role: z.enum(["waitstaff", "cashier", "stock-keeper-kitchen", "stock-keeper-floor", "stock-keeper-facility", "stock-keeper-factory", "quality-control-kitchen"]),
   password: z.string().min(3, "Password must be at least 3 characters."),
 });
 
@@ -33,10 +34,11 @@ const roleDisplayNames: Record<Role, string> = {
     'stock-keeper-floor': 'Penjaga Stok (Lantai)',
     'stock-keeper-facility': 'Penjaga Stok (Fasilitas)',
     'stock-keeper-factory': 'Penjaga Stok (Pabrik)',
+    'quality-control-kitchen': 'Kontrol Kualitas (Dapur)',
 }
 
 export default function UserManagement() {
-  const [users, setUsers] = useState<User[]>(userManager.users);
+  const [users, setUsers] = useState<User[]>(dataManager.userManager.users);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const { toast } = useToast();
@@ -55,7 +57,7 @@ export default function UserManagement() {
       const updatedUser: User = { ...editingUser, ...data, role: data.role as Role };
       const newUsers = users.map((user) => (user.id === editingUser.id ? updatedUser : user));
       setUsers(newUsers);
-      userManager.users = newUsers;
+      dataManager.userManager.users = newUsers;
       toast({ title: "Success", description: "User updated." });
     } else {
       const newUser: User = {
@@ -65,7 +67,7 @@ export default function UserManagement() {
       };
       const newUsers = [...users, newUser];
       setUsers(newUsers);
-      userManager.users = newUsers;
+      dataManager.userManager.users = newUsers;
       toast({ title: "Success", description: "New user created." });
     }
     handleCloseForm();
@@ -103,7 +105,7 @@ export default function UserManagement() {
     }
     const newUsers = users.filter((user) => user.id !== id);
     setUsers(newUsers);
-    userManager.users = newUsers;
+    dataManager.userManager.users = newUsers;
     toast({ title: "Success", description: "User deleted." });
   };
   
@@ -176,6 +178,7 @@ export default function UserManagement() {
                             <SelectItem value="stock-keeper-floor">Penjaga Stok (Lantai)</SelectItem>
                             <SelectItem value="stock-keeper-facility">Penjaga Stok (Fasilitas)</SelectItem>
                             <SelectItem value="stock-keeper-factory">Penjaga Stok (Pabrik)</SelectItem>
+                            <SelectItem value="quality-control-kitchen">Kontrol Kualitas (Dapur)</SelectItem>
                         </SelectContent>
                     </Select>
                     <FormMessage />

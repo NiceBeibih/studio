@@ -89,6 +89,7 @@ export default function MenuManager() {
       category: data.category,
       price: data.price,
       stock: data.stock,
+      availability: editingItem ? editingItem.availability : "available",
       ...(data.discountPercentage && data.discountDates?.from && data.discountDates?.to
         ? {
             discount: {

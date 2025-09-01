@@ -152,62 +152,67 @@ export default function StockKeeperStation() {
       </div>
 
       <div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Record Stock Change</CardTitle>
-            <CardDescription>Log a new stock transaction.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField control={form.control} name="itemId" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Item</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                                <SelectTrigger><SelectValue placeholder="Select an item" /></SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                {items.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                )}/>
-                <FormField control={form.control} name="type" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Transaction Type</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                                <SelectTrigger><SelectValue placeholder="Select transaction type" /></SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                <SelectItem value="in">Incoming Stock</SelectItem>
-                                <SelectItem value="out">Outgoing Stock</SelectItem>
-                                <SelectItem value="expired">Expired Stock</SelectItem>
-                                <SelectItem value="waste">Wasted Stock</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                )}/>
-                <FormField control={form.control} name="quantity" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Quantity</FormLabel>
-                        <FormControl><Input type="number" {...field} /></FormControl>
-                        <FormMessage />
-                    </FormItem>
-                )}/>
-                <Button type="submit" className="w-full">
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  Record Log
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+            <DialogTrigger asChild>
+                <Button className="w-full mb-8">
+                    <PlusCircle className="mr-2 h-4 w-4" /> Record Stock Change
                 </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Record Stock Change</DialogTitle>
+                    <CardDescription>Log a new stock transaction for {category}.</CardDescription>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
+                    <FormField control={form.control} name="itemId" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Item</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger><SelectValue placeholder="Select an item" /></SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {items.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )}/>
+                    <FormField control={form.control} name="type" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Transaction Type</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger><SelectValue placeholder="Select transaction type" /></SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="in">Incoming Stock</SelectItem>
+                                    <SelectItem value="out">Outgoing Stock</SelectItem>
+                                    <SelectItem value="expired">Expired Stock</SelectItem>
+                                    <SelectItem value="waste">Wasted Stock</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )}/>
+                    <FormField control={form.control} name="quantity" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Quantity</FormLabel>
+                            <FormControl><Input type="number" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}/>
+                    <DialogFooter>
+                        <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)}>Cancel</Button>
+                        <Button type="submit">Save Record</Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+            </DialogContent>
+        </Dialog>
         
-        <Card className="mt-8">
+        <Card>
             <CardHeader>
                 <CardTitle>Recent Activity</CardTitle>
                 <CardDescription>Last 5 transactions for {category}.</CardDescription>
@@ -233,6 +238,7 @@ export default function StockKeeperStation() {
                             </div>
                         )
                     })}
+                     {logs.length === 0 && <p className="text-sm text-muted-foreground text-center">No recent activity.</p>}
                 </div>
             </CardContent>
         </Card>

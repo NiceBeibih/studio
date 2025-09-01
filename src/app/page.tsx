@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { authenticateUser, type Role } from "@/lib/auth";
+import { authenticateUser } from "@/lib/auth";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -23,18 +23,20 @@ export default function LoginPage() {
     localStorage.removeItem("username");
   }, []);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (username && password) {
-      const authenticatedUser = authenticateUser(username, password);
+      const authenticatedUser = await authenticateUser(username, password);
       if (authenticatedUser) {
         localStorage.setItem("userRole", authenticatedUser.role);
         localStorage.setItem("username", authenticatedUser.username);
         
         let targetPath = `/${authenticatedUser.role}`;
 
-        // Handle stock keeper sub-roles
+        // Handle special routing cases
         if (authenticatedUser.role.startsWith('stock-keeper')) {
           targetPath = '/stock-keeper';
+        } else if (authenticatedUser.role.startsWith('quality-control')) {
+          targetPath = '/quality-control/kitchen';
         }
         
         router.push(targetPath);
