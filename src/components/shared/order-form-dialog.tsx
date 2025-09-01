@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -26,10 +27,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, MinusCircle, Plus, Minus } from "lucide-react";
-import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem } from "@/lib/data";
-import { dataManager, steakSideDishes } from "@/lib/data";
+import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem, SideDish } from "@/lib/data";
+import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { cn } from "@/lib/utils";
+import { cn, formatNumber, parseFormattedNumber } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -55,7 +56,7 @@ const orderFormSchema = z.object({
 const steakCustomizationSchema = z.object({
     cookingLevel: z.enum(["rare", "medium-rare", "medium", "medium-well", "well-done"]),
     sideDishes: z.array(z.string()),
-    weightGrams: z.coerce.number().optional(),
+    weightKg: z.any().optional(),
     notes: z.string().optional(),
 });
 
@@ -83,6 +84,7 @@ interface OrderFormDialogProps {
 
 export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tableName, onOrderUpdate }: OrderFormDialogProps) {
   const [menuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
+  const [steakSideDishes] = useState<SideDish[]>(dataManager.steakSideDishes);
   const [currentOrderItems, setCurrentOrderItems] = useState<OrderItem[]>([]);
   const [isSteakModalOpen, setIsSteakModalOpen] = useState(false);
   const [selectedSteak, setSelectedSteak] = useState<SteakMenuItem | null>(null);
@@ -143,7 +145,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
           cookingLevel: 'medium',
           sideDishes: [],
           notes: '',
-          weightGrams: menuItem.pricingMethod === 'per_gram' ? 200 : undefined
+          weightKg: menuItem.pricingMethod === 'per_kg' ? "0.2" : undefined
       });
       setIsSteakModalOpen(true);
       return;
@@ -192,12 +194,14 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
     if (!selectedSteak) return;
     
     let price = 0;
-    if (selectedSteak.pricingMethod === 'per_gram') {
-      if (!data.weightGrams || data.weightGrams <= 0) {
-        steakForm.setError("weightGrams", { type: "manual", message: "Weight must be positive."});
+    const weightValue = parseFormattedNumber(String(data.weightKg));
+
+    if (selectedSteak.pricingMethod === 'per_kg') {
+      if (!weightValue || weightValue <= 0) {
+        steakForm.setError("weightKg", { type: "manual", message: "Weight must be positive."});
         return;
       }
-      price = (selectedSteak.pricePerGram || 0) * data.weightGrams;
+      price = (selectedSteak.pricePerKg || 0) * weightValue;
     } else {
       price = selectedSteak.price || 0;
     }
@@ -211,7 +215,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
       discountAmount: 0, // Discounts handled separately if needed for steaks
       cookingLevel: data.cookingLevel,
       sideDishes: data.sideDishes,
-      weightGrams: data.weightGrams,
+      weightKg: weightValue,
       notes: data.notes
     };
 
@@ -325,6 +329,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
                         menuItems={menuItemsData}
                         onRemoveItem={handleRemoveItem}
                         onDecrementItem={handleDecrementItem}
+                        onIncrementItem={handleAddOrIncrementItem}
                         subtotal={calculateTotals().subtotal}
                         totalDiscount={calculateTotals().totalDiscount}
                         tax={calculateTotals().tax}
@@ -365,9 +370,9 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
                         </FormItem>
                     )} />
 
-                    {selectedSteak?.pricingMethod === 'per_gram' && (
-                        <FormField control={steakForm.control} name="weightGrams" render={({ field }) => (
-                            <FormItem><FormLabel>Berat (gram)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                    {selectedSteak?.pricingMethod === 'per_kg' && (
+                        <FormField control={steakForm.control} name="weightKg" render={({ field }) => (
+                            <FormItem><FormLabel>Berat (kg)</FormLabel><FormControl><Input type="text" {...field} onChange={e => field.onChange(formatNumber(e.target.value, true))} /></FormControl><FormMessage /></FormItem>
                         )}/>
                     )}
 
@@ -433,16 +438,16 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                 if (item.itemType === 'standard') {
                     const discountActive = isDiscountActive(item);
                     const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
-                    priceDisplay = `Rp${priceAfterDiscount.toLocaleString('id-ID')}`;
+                    priceDisplay = `Rp${formatNumber(priceAfterDiscount)}`;
                     if (discountActive) {
                         isDiscount = true;
-                        originalPriceDisplay = `Rp${item.price.toLocaleString('id-ID')}`;
+                        originalPriceDisplay = `Rp${formatNumber(item.price)}`;
                     }
                 } else if (item.itemType === 'steak') {
                     if (item.pricingMethod === 'per_item') {
-                        priceDisplay = `Rp${item.price?.toLocaleString('id-ID')}`;
+                        priceDisplay = `Rp${formatNumber(item.price)}`;
                     } else {
-                        priceDisplay = `Rp${item.pricePerGram?.toLocaleString('id-ID')}/gr`;
+                        priceDisplay = `Rp${formatNumber(item.pricePerKg)}/kg`;
                     }
                 }
 
@@ -482,11 +487,12 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
 }
 
 // Extracted Order Summary Component
-const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, subtotal, totalDiscount, tax, total }: {
+const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, onIncrementItem, subtotal, totalDiscount, tax, total }: {
   orderItems: OrderItem[],
   menuItems: MenuItem[],
   onRemoveItem: (id: string) => void,
   onDecrementItem: (id: string) => void,
+  onIncrementItem: (item: MenuItem) => void,
   subtotal: number,
   totalDiscount: number,
   tax: number,
@@ -506,19 +512,19 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, su
                     return (
                         <div key={item.id} className="flex justify-between items-center text-sm p-2 rounded-md hover:bg-secondary/50">
                             <div>
-                                <p className="font-medium">{menuItem?.name} {isSteak ? `(x${item.quantity})` : `x ${item.quantity}`}</p>
+                                <div className="font-medium flex items-center gap-2">{menuItem?.name} {!isSteak && <span className="text-muted-foreground">x {item.quantity}</span>}</div>
                                 <div className="text-xs text-muted-foreground space-y-1 mt-1">
                                   {isSteak && (
                                       <>
                                       <p>Tingkat Kematangan: <span className="font-semibold text-foreground">{item.cookingLevel}</span></p>
-                                      {item.weightGrams && <p>Berat: <span className="font-semibold text-foreground">{item.weightGrams} gr</span></p>}
+                                      {item.weightKg && <p>Berat: <span className="font-semibold text-foreground">{item.weightKg} kg</span></p>}
                                       {item.sideDishes && item.sideDishes.length > 0 && <p>Lauk: <span className="font-semibold text-foreground">{item.sideDishes.join(', ')}</span></p>}
                                       {item.notes && <p>Catatan: <span className="font-semibold text-foreground">{item.notes}</span></p>}
                                       </>
                                   )}
                                   {item.discountAmount > 0 && (
                                     <p className="text-xs text-primary flex items-center gap-1">
-                                    <PercentCircle className="w-3 h-3"/> Diskon: Rp{(item.discountAmount * item.quantity).toLocaleString('id-ID')}
+                                    <PercentCircle className="w-3 h-3"/> Diskon: Rp{formatNumber(item.discountAmount * item.quantity)}
                                     </p>
                                   )}
                                 </div>
@@ -526,25 +532,25 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, su
                             <div className="flex items-center gap-2">
                             <div className="text-right">
                                 {item.discountAmount > 0 && (
-                                    <p className="text-xs line-through text-muted-foreground">Rp{(item.originalPrice * item.quantity).toLocaleString('id-ID')}</p>
+                                    <p className="text-xs line-through text-muted-foreground">Rp{formatNumber(item.originalPrice * item.quantity)}</p>
                                 )}
-                                <p>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</p>
+                                <p>Rp{formatNumber(item.price * item.quantity)}</p>
                             </div>
                             {!isSteak ? (
                                 <div className="flex items-center border rounded-md">
-                                    <button onClick={() => onDecrementItem(item.id)} className="h-6 w-6 flex items-center justify-center text-xs hover:bg-destructive/20 rounded-l-md"><Minus className="w-3 h-3"/></button>
+                                    <button type="button" onClick={() => onDecrementItem(item.id)} className="h-6 w-6 flex items-center justify-center text-xs hover:bg-destructive/20 rounded-l-md"><Minus className="w-3 h-3"/></button>
                                     <span className="h-6 w-6 flex items-center justify-center text-xs border-x">{item.quantity}</span>
-                                    <button onClick={() => {
+                                    <button type="button" onClick={() => {
                                         const standardItem = menuItem as StandardMenuItem;
                                         if(item.quantity >= standardItem.stock) {
                                             toast({ title: 'Stok tidak cukup', variant: 'destructive'});
                                             return;
                                         }
-                                        handleAddOrIncrementItem(menuItem!);
+                                        onIncrementItem(menuItem!);
                                     }} className="h-6 w-6 flex items-center justify-center text-xs hover:bg-primary/20 rounded-r-md"><Plus className="w-3 h-3"/></button>
                                 </div>
                             ) : null }
-                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveItem(item.id)}>
+                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveItem(item.id)}>
                                 <Trash className="h-3 w-3 text-destructive" />
                             </Button>
                             </div>
@@ -557,34 +563,23 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, su
             <div className="text-sm mt-4 space-y-1 border-t pt-2">
                 <div className="flex justify-between">
                     <span>Subtotal:</span>
-                    <span>Rp{subtotal.toLocaleString('id-ID')}</span>
+                    <span>Rp{formatNumber(subtotal)}</span>
                 </div>
                 {totalDiscount > 0 && (
                     <div className="flex justify-between text-primary">
                         <span>Total Diskon:</span>
-                        <span>- Rp{totalDiscount.toLocaleString('id-ID')}</span>
+                        <span>- Rp{formatNumber(totalDiscount)}</span>
                     </div>
                 )}
                 <div className="flex justify-between">
                     <span>Pajak (10%):</span>
-                    <span>Rp{tax.toLocaleString('id-ID')}</span>
+                    <span>Rp{formatNumber(tax)}</span>
                 </div>
                 <div className="font-bold text-lg flex justify-between">
                     <span>Total:</span>
-                    <span>Rp{total.toLocaleString('id-ID')}</span>
+                    <span>Rp{formatNumber(total)}</span>
                 </div>
             </div>
         </div>
     )
-
-    function handleAddOrIncrementItem(menuItem: MenuItem) {
-        if (menuItem.itemType === 'standard') {
-            const existingItem = orderItems.find(i => i.menuItemId === menuItem.id);
-            if (existingItem) {
-                onDecrementItem(existingItem.id); // This is a bit of a hack to reuse the increment logic.
-            }
-        }
-    }
 };
-
-    

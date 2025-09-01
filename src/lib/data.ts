@@ -1,11 +1,12 @@
 
 
+
 import type { User } from './auth';
 
 export type MenuItemAvailability = "available" | "sold-out";
 export type MenuItemType = "standard" | "steak";
 export type SteakVariant = "alacarte" | "mukbang";
-export type SteakPricingMethod = "per_item" | "per_gram";
+export type SteakPricingMethod = "per_item" | "per_kg";
 export type CookingLevel = "rare" | "medium-rare" | "medium" | "medium-well" | "well-done";
 
 export interface BaseMenuItem {
@@ -31,21 +32,17 @@ export interface SteakMenuItem extends BaseMenuItem {
   itemType: "steak";
   variant: SteakVariant;
   pricingMethod: SteakPricingMethod;
-  pricePerGram?: number; // for premium/per_gram
+  pricePerKg?: number; // for premium/per_kg
   price?: number; // for standard/per_item
   sideDishCount: number;
 }
 
 export type MenuItem = StandardMenuItem | SteakMenuItem;
 
-export const steakSideDishes = [
-    { id: 'sd1', name: 'French Fries' },
-    { id: 'sd2', name: 'Mashed Potato' },
-    { id: 'sd3', name: 'Potato Wedges' },
-    { id: 'sd4', name: 'Sautéed Vegetables' },
-    { id: 'sd5', name: 'Corn on the Cob' },
-    { id: 'sd6', name: 'Mac and Cheese' },
-];
+export type SideDish = {
+    id: string;
+    name: string;
+};
 
 
 export type OrderItem = {
@@ -59,7 +56,7 @@ export type OrderItem = {
   // Steak-specific details
   cookingLevel?: CookingLevel;
   sideDishes?: string[]; // Array of side dish names
-  weightGrams?: number; // For per_gram steaks
+  weightKg?: number; // For per_kg steaks
 };
 
 export type TableType = "standard" | "extra";
@@ -162,6 +159,14 @@ const initialMenuItems: MenuItem[] = [
 ];
 
 const initialOrders: Order[] = [];
+const initialSideDishes: SideDish[] = [
+    { id: 'sd1', name: 'French Fries' },
+    { id: 'sd2', name: 'Mashed Potato' },
+    { id: 'sd3', name: 'Potato Wedges' },
+    { id: 'sd4', name: 'Sautéed Vegetables' },
+    { id: 'sd5', name: 'Corn on the Cob' },
+    { id: 'sd6', name: 'Mac and Cheese' },
+];
 
 
 // In a real application, this data would be in a database.
@@ -186,6 +191,7 @@ class UserManager {
 class DataManager {
     private static instance: DataManager;
     public menuItems: MenuItem[];
+    public steakSideDishes: SideDish[];
     public inventoryItems: InventoryItem[];
     public orders: Order[];
     public tables: TableData[];
@@ -197,6 +203,7 @@ class DataManager {
 
     private constructor() {
         this.userManager = new UserManager();
+        this.steakSideDishes = JSON.parse(JSON.stringify(initialSideDishes));
 
         this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
             if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'reservationDateTime') {
