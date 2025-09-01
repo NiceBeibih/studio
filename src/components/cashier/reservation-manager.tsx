@@ -16,10 +16,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { dataManager, type Order, type MenuItem, type OrderItem } from "@/lib/data";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Calendar } from "../ui/calendar";
 import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ScrollArea } from "../ui/scroll-area";
 
 const reservationFormSchema = z.object({
     id: z.string().optional(),
@@ -293,25 +294,3 @@ export default function ReservationManager() {
         </>
     );
 }
-
-// Dummy SelectContent for use inside FormField
-const SelectContent = React.forwardRef<HTMLDivElement, React.ComponentProps<typeof ScrollArea>>(({ children, ...props }, ref) => {
-  return (
-    <PopoverContent>
-      <ScrollArea {...props}>{children}</ScrollArea>
-    </PopoverContent>
-  );
-});
-
-// Dummy SelectTrigger
-const SelectTrigger = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof Button>>(({ children, ...props }, ref) => {
-  return (
-    <Button ref={ref} {...props}>{children}</Button>
-  );
-});
-
-// Dummy SelectValue
-const SelectValue = ({ children }: { children?: React.ReactNode }) => <>{children}</>;
-const SelectItem = ({ children, ...props }: { children?: React.ReactNode, value: string, disabled?: boolean}) => <div {...props}>{children}</div>;
-SelectContent.displayName = "SelectContent";
-SelectTrigger.displayName = "SelectTrigger";
