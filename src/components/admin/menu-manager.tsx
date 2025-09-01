@@ -277,7 +277,7 @@ export default function MenuManager() {
       </CardContent>
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[625px] max-h-[90vh] flex flex-col">
+        <DialogContent className="sm:max-w-[625px] h-full md:h-auto md:max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{editingItem ? "Edit" : "Add"} Menu Item</DialogTitle>
              <DialogDescription>Select the item type and fill in the details.</DialogDescription>
@@ -337,25 +337,27 @@ export default function MenuManager() {
                             )} />
                           </div>
 
-                          <FormField control={form.control} name="pricingMethod" render={({ field }) => (
-                              <FormItem><FormLabel>Pricing Method</FormLabel>
-                              <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
-                                  <SelectValue placeholder="Select a pricing method" />
-                              </SelectTrigger></FormControl>
-                              <SelectContent><SelectItem value="per_item">Per Item</SelectItem><SelectItem value="per_kg">Per Kg (Premium)</SelectItem></SelectContent>
-                              </Select><FormMessage />
-                              </FormItem>
-                          )} />
-                          {pricingMethod === 'per_item' && (
-                              <FormField control={form.control} name="price" render={({ field }) => (
-                                  <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
-                              )} />
-                          )}
-                          {pricingMethod === 'per_kg' && (
-                              <FormField control={form.control} name="pricePerKg" render={({ field }) => (
-                                  <FormItem><FormLabel>Price per Kg</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
-                              )} />
-                          )}
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                                <FormField control={form.control} name="pricingMethod" render={({ field }) => (
+                                    <FormItem><FormLabel>Pricing Method</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
+                                        <SelectValue placeholder="Select a pricing method" />
+                                    </SelectTrigger></FormControl>
+                                    <SelectContent><SelectItem value="per_item">Per Item</SelectItem><SelectItem value="per_kg">Per Kg (Premium)</SelectItem></SelectContent>
+                                    </Select><FormMessage />
+                                    </FormItem>
+                                )} />
+                                {pricingMethod === 'per_item' && (
+                                    <FormField control={form.control} name="price" render={({ field }) => (
+                                        <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                )}
+                                {pricingMethod === 'per_kg' && (
+                                    <FormField control={form.control} name="pricePerKg" render={({ field }) => (
+                                        <FormItem><FormLabel>Price per Kg</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                )}
+                           </div>
                       </div>
                     )}
 
@@ -387,3 +389,4 @@ export default function MenuManager() {
     </Card>
   );
 }
+
