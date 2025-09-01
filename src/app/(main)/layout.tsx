@@ -133,53 +133,60 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
   const currentNavItems = navItems[navRole] || [];
 
-  const NavContent = () => {
-    const Wrapper = isMobile ? Fragment : TooltipProvider;
-    
-    return (
-    <Wrapper>
-      <div className="p-4 py-6 border-b flex justify-center">
-          <div className="flex items-center gap-2">
-              <Utensils className="h-8 w-8 text-primary" />
-          </div>
-      </div>
-      <div className="flex flex-col items-center flex-grow p-4 space-y-2">
-        {currentNavItems.map((item) => (
-            <Tooltip key={item.href}>
-              <TooltipTrigger asChild>
-                <Button
-                  variant={pathname.startsWith(item.href) ? "secondary" : "ghost"}
-                  size="icon"
-                  className={`w-14 h-14 rounded-lg ${pathname.startsWith(item.href) ? 'bg-primary/20 text-primary' : ''}`}
-                  onClick={() => router.push(item.href)}
-                >
-                  {item.icon}
+  const NavContent = () => (
+    <>
+        <div className="p-4 py-6 border-b flex justify-center">
+            <div className="flex items-center gap-2">
+                <Utensils className="h-8 w-8 text-primary" />
+            </div>
+        </div>
+        <div className="flex flex-col items-center flex-grow p-4 space-y-2">
+            {currentNavItems.map((item) => {
+                const navButton = (
+                    <Button
+                        variant={pathname.startsWith(item.href) ? "secondary" : "ghost"}
+                        size="icon"
+                        className={`w-14 h-14 rounded-lg ${pathname.startsWith(item.href) ? 'bg-primary/20 text-primary' : ''}`}
+                        onClick={() => router.push(item.href)}
+                    >
+                        {item.icon}
+                    </Button>
+                );
+
+                if (isMobile) {
+                    return <Fragment key={item.href}>{navButton}</Fragment>;
+                }
+
+                return (
+                    <Tooltip key={item.href}>
+                        <TooltipTrigger asChild>{navButton}</TooltipTrigger>
+                        <TooltipContent side="right">
+                            <p>{item.label}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                );
+            })}
+        </div>
+        <div className="p-4 mt-auto">
+             {isMobile ? (
+                <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
+                    <LogOut className="w-5 h-5" />
                 </Button>
-              </TooltipTrigger>
-              {!isMobile && (
-                <TooltipContent side="right">
-                    <p>{item.label}</p>
-                </TooltipContent>
-              )}
-            </Tooltip>
-        ))}
-      </div>
-      <div className="p-4 mt-auto">
-        <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
-                <LogOut className="w-5 h-5" />
-              </Button>
-            </TooltipTrigger>
-            {!isMobile && (
-                <TooltipContent side="right">
-                <p>Logout</p>
-                </TooltipContent>
+            ) : (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
+                            <LogOut className="w-5 h-5" />
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                        <p>Logout</p>
+                    </TooltipContent>
+                </Tooltip>
             )}
-        </Tooltip>
-      </div>
-    </Wrapper>
-  )};
+        </div>
+    </>
+  );
 
   return (
     <div className="flex h-screen bg-background text-foreground">
@@ -199,7 +206,9 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex flex-col items-center w-20 bg-card border-r border-border py-4">
+           <TooltipProvider>
             <NavContent />
+           </TooltipProvider>
         </aside>
       
         <main className="flex-1 overflow-y-auto p-4 pt-20 md:p-8 md:pt-8">{children}</main>
