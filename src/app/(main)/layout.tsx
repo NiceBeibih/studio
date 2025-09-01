@@ -164,36 +164,34 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
   return (
     <div className="flex h-screen bg-background text-foreground">
-      <aside className="hidden md:flex flex-col items-center w-20 bg-card border-r border-border py-4">
-        <div className="mb-6">
-            <Utensils className="h-8 w-8 text-primary" />
+        {/* Mobile Sidebar */}
+        <div className="md:hidden fixed top-4 left-4 z-50">
+             <Sheet>
+                <SheetTrigger asChild>
+                <Button variant="outline" size="icon" className="shadow-lg">
+                    <Menu className="h-6 w-6" />
+                </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
+                    <div className="p-4 py-6 border-b flex justify-center">
+                        <div className="flex items-center gap-2">
+                            <Utensils className="h-8 w-8 text-primary" />
+                        </div>
+                    </div>
+                    <NavContent />
+                </SheetContent>
+            </Sheet>
         </div>
-        <NavContent />
-      </aside>
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="flex md:hidden items-center justify-between p-4 border-b border-border bg-card">
-          <div className="flex items-center gap-2">
-            <Utensils className="h-6 w-6 text-primary" />
-            <span className="font-headline text-xl">SwiftPOS</span>
-          </div>
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="outline" size="icon">
-                <Menu className="h-6 w-6" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
-              <div className="p-4 py-6 border-b flex justify-center">
-                 <div className="flex items-center gap-2">
-                    <Utensils className="h-8 w-8 text-primary" />
-                </div>
-              </div>
-              <NavContent />
-            </SheetContent>
-          </Sheet>
-        </header>
+
+        {/* Desktop Sidebar */}
+        <aside className="hidden md:flex flex-col items-center w-20 bg-card border-r border-border py-4">
+            <div className="mb-6">
+                <Utensils className="h-8 w-8 text-primary" />
+            </div>
+            <NavContent />
+        </aside>
+      
         <main className="flex-1 overflow-y-auto p-4 md:p-8">{children}</main>
-      </div>
     </div>
   );
 };
