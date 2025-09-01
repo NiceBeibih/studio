@@ -19,11 +19,14 @@ import {
   FileText,
   ShoppingCart,
   CalendarClock,
+  Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Role } from "@/lib/auth";
+import { format } from "date-fns";
+import { id } from 'date-fns/locale';
 
 type NavRole = 'admin' | 'waitstaff' | 'cashier' | 'stock-keeper' | 'quality-control-kitchen';
 
@@ -53,6 +56,27 @@ const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }
       { href: "/quality-control/kitchen", label: "Kitchen Availability", icon: <CheckCircle2 className="w-5 h-5" /> },
   ]
 };
+
+const HeaderClock = () => {
+    const [currentTime, setCurrentTime] = useState(new Date());
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setCurrentTime(new Date());
+        }, 1000);
+        return () => clearInterval(timer);
+    }, []);
+
+    return (
+        <div className="flex items-center gap-2 bg-primary/10 text-primary px-3 py-1.5 rounded-md text-sm font-medium">
+            <Clock className="h-4 w-4" />
+            <span>{format(currentTime, 'eeee, dd MMMM yyyy', { locale: id })}</span>
+            <span>|</span>
+            <span>{format(currentTime, 'HH:mm:ss')}</span>
+        </div>
+    );
+};
+
 
 const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
   const [userRole, setUserRole] = useState<Role | null>(null);
@@ -200,28 +224,36 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
   return (
     <div className="flex h-screen bg-background text-foreground">
-        <div className="md:hidden fixed top-0 left-0 right-0 z-50 flex justify-between items-center p-4 bg-background/80 backdrop-blur-sm">
-             <Sheet>
-                <SheetTrigger asChild>
-                <Button variant="outline" size="icon">
-                    <Menu className="h-6 w-6" />
-                </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
-                    <NavContent />
-                </SheetContent>
-            </Sheet>
-            <Utensils className="h-7 w-7 text-primary" />
-        </div>
-
-        {/* Desktop Sidebar */}
+        {/* Sidebar */}
         <aside className="hidden md:flex flex-col items-center w-20 bg-card border-r border-border py-4">
            <TooltipProvider>
             <NavContent />
            </TooltipProvider>
         </aside>
-      
-        <main className="flex-1 overflow-y-auto p-4 pt-20 md:p-8 md:pt-8">{children}</main>
+
+        <div className="flex-1 flex flex-col overflow-hidden">
+            {/* Top Bar */}
+            <header className="flex justify-between items-center p-4 border-b h-16">
+                 <div className="md:hidden">
+                     <Sheet>
+                        <SheetTrigger asChild>
+                        <Button variant="outline" size="icon">
+                            <Menu className="h-6 w-6" />
+                        </Button>
+                        </SheetTrigger>
+                        <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
+                            <NavContent />
+                        </SheetContent>
+                    </Sheet>
+                 </div>
+                <div className="hidden md:block">
+                  {/* Placeholder for potential breadcrumbs or page title */}
+                </div>
+                <HeaderClock />
+            </header>
+
+            <main className="flex-1 overflow-y-auto p-4 md:p-8">{children}</main>
+        </div>
     </div>
   );
 };
