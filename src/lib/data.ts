@@ -41,6 +41,7 @@ export type Order = {
   total: number;
   totalDiscount: number;
   createdAt: Date;
+  reservationTime?: string;
   mergedWith?: string[];
   notes?: string;
 };

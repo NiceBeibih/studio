@@ -55,6 +55,7 @@ const reservationFormSchema = z.object({
     tables: z.array(z.string()).nonempty({ message: "Please select at least one table." }),
     customerName: z.string().min(1, "Customer name is required."),
     pax: z.coerce.number().int().positive("Pax must be a positive number."),
+    reservationTime: z.string().min(1, "Reservation time is required."),
     notes: z.string().optional(),
 });
 
@@ -107,6 +108,7 @@ export default function OrderStation() {
           tables: [],
           customerName: "",
           pax: 1,
+          reservationTime: "",
           notes: "",
       }
   });
@@ -149,7 +151,7 @@ export default function OrderStation() {
   };
   
   const openReservationForm = () => {
-    reservationForm.reset({ tables: [], customerName: "", pax: 1, notes: "" });
+    reservationForm.reset({ tables: [], customerName: "", pax: 1, reservationTime: "", notes: "" });
     setIsReservationFormOpen(true);
   };
 
@@ -277,6 +279,7 @@ export default function OrderStation() {
         total: 0,
         totalDiscount: 0,
         createdAt: new Date(),
+        reservationTime: data.reservationTime,
         notes: data.notes,
         mergedWith: mergedTables.length > 0 ? mergedTables : undefined,
     };
@@ -411,9 +414,14 @@ export default function OrderStation() {
                         <FormField control={reservationForm.control} name="customerName" render={({ field }) => (
                             <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
                         )}/>
-                         <FormField control={reservationForm.control} name="pax" render={({ field }) => (
-                            <FormItem><FormLabel>Jumlah Pax</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField control={reservationForm.control} name="pax" render={({ field }) => (
+                                <FormItem><FormLabel>Jumlah Pax</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                             <FormField control={reservationForm.control} name="reservationTime" render={({ field }) => (
+                                <FormItem><FormLabel>Waktu</FormLabel><FormControl><Input type="time" {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                        </div>
                         <FormField control={reservationForm.control} name="tables" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Pilih Meja</FormLabel>
@@ -479,9 +487,9 @@ export default function OrderStation() {
                 </Badge>
               )}
                {status === 'reserved' && (
-                <Badge variant="secondary" className="absolute top-2 left-2 bg-accent/80 text-accent-foreground">
-                  <CalendarClock className="w-3 h-3 mr-1" />
-                  Reservasi
+                <Badge variant="secondary" className="absolute top-2 left-2 bg-accent/80 text-accent-foreground flex items-center gap-1">
+                  <CalendarClock className="w-3 h-3" />
+                  <span>{order.reservationTime}</span>
                 </Badge>
               )}
               <Utensils className="h-6 w-6 md:h-8 md:w-8 mb-2" />
@@ -500,7 +508,7 @@ export default function OrderStation() {
             {editingOrder && editingOrder.status === 'open' && (
                 <Dialog open={isMoveTableDialogOpen} onOpenChange={setIsMoveTableDialogOpen}>
                     <DialogTrigger asChild>
-                        <Button variant="outline" size="sm">
+                        <Button variant="outline" size="sm" disabled={!!editingOrder.mergedWith?.length}>
                             <Move className="mr-2 h-4 w-4"/> Pindah Meja
                         </Button>
                     </DialogTrigger>
@@ -754,4 +762,5 @@ let setCurrentOrderItems: React.Dispatch<React.SetStateAction<OrderItem[]>> = ()
     
 
     
+
 
