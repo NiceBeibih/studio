@@ -54,10 +54,24 @@ const formSchema = z.object({
   price: z.coerce.number().positive("Price must be a positive number."),
   stock: z.coerce.number().int().nonnegative("Stock must be a non-negative integer."),
   discountPercentage: z.coerce.number().min(0).max(100).optional().nullable(),
-  discountDates: z.object({
-    from: z.date().optional(),
-    to: z.date().optional(),
-  }).optional(),
+  discountStartDate: z.date().optional(),
+  discountEndDate: z.date().optional(),
+}).refine(data => {
+    if (data.discountPercentage && (data.discountStartDate || data.discountEndDate)) {
+        return !!data.discountStartDate && !!data.discountEndDate;
+    }
+    return true;
+}, {
+    message: "Both start and end date are required for a discount",
+    path: ["discountStartDate"],
+}).refine(data => {
+    if(data.discountStartDate && data.discountEndDate) {
+        return data.discountEndDate >= data.discountStartDate;
+    }
+    return true;
+}, {
+    message: "End date must be after start date",
+    path: ["discountEndDate"],
 });
 
 type MenuFormValues = z.infer<typeof formSchema>;
@@ -91,12 +105,12 @@ export default function MenuManager() {
       price: data.price,
       stock: data.stock,
       availability: editingItem ? editingItem.availability : "available",
-      ...(data.discountPercentage && data.discountDates?.from && data.discountDates?.to
+      ...(data.discountPercentage && data.discountStartDate && data.discountEndDate
         ? {
             discount: {
               percentage: data.discountPercentage,
-              startDate: data.discountDates.from,
-              endDate: data.discountDates.to,
+              startDate: data.discountStartDate,
+              endDate: data.discountEndDate,
             },
           }
         : {}),
@@ -124,10 +138,8 @@ export default function MenuManager() {
         price: item.price,
         stock: item.stock,
         discountPercentage: item.discount?.percentage || 0,
-        discountDates: {
-          from: item.discount?.startDate,
-          to: item.discount?.endDate
-        }
+        discountStartDate: item.discount?.startDate,
+        discountEndDate: item.discount?.endDate
       });
     } else {
       form.reset({
@@ -136,7 +148,8 @@ export default function MenuManager() {
         price: 0,
         stock: 0,
         discountPercentage: 0,
-        discountDates: { from: undefined, to: undefined }
+        discountStartDate: undefined,
+        discountEndDate: undefined,
       });
     }
     setIsFormOpen(true);
@@ -232,58 +245,95 @@ export default function MenuManager() {
                  <FormField control={form.control} name="discountPercentage" render={({ field }) => (
                   <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" placeholder="e.g., 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                 )} />
-                <FormField
-                  control={form.control}
-                  name="discountDates"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel>Discount Period</FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              variant={"outline"}
-                              className={cn(
-                                "w-full justify-start text-left font-normal",
-                                !field.value?.from && "text-muted-foreground"
-                              )}
-                            >
-                              <CalendarIcon className="mr-2 h-4 w-4" />
-                              {field.value?.from ? (
-                                field.value.to ? (
-                                  <>
-                                    {format(field.value.from, "LLL dd, y")} -{" "}
-                                    {format(field.value.to, "LLL dd, y")}
-                                  </>
-                                ) : (
-                                  format(field.value.from, "LLL dd, y")
-                                )
-                              ) : (
-                                <span>Pick a date range</span>
-                              )}
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-full p-0" align="start">
-                          <Calendar
-                            initialFocus
-                            mode="range"
-                            defaultMonth={field.value?.from}
-                            selected={{from: field.value?.from!, to: field.value?.to}}
-                            onSelect={(range) => field.onChange(range)}
-                            numberOfMonths={1}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="discountStartDate"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Start Date</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  {field.value ? (
+                                    format(field.value, "PPP")
+                                  ) : (
+                                    <span>Pick a date</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(date) =>
+                                  date < new Date(new Date().setHours(0,0,0,0))
+                                }
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={form.control}
+                      name="discountEndDate"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>End Date</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  {field.value ? (
+                                    format(field.value, "PPP")
+                                  ) : (
+                                    <span>Pick a date</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(date) =>
+                                  date < (form.getValues("discountStartDate") || new Date(new Date().setHours(0,0,0,0)))
+                                }
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                </div>
               </div>
 
               <DialogFooter>
-                <Button type="button" variant="ghost" onClick={handleCloseForm}>Cancel</Button>
-                <Button type="submit">Save</Button>
+                <Button type="button" variant="ghost" onClick={handleCloseForm}>Batal</Button>
+                <Button type="submit">Simpan</Button>
               </DialogFooter>
             </form>
           </Form>
