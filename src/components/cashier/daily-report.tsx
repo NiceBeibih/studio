@@ -25,21 +25,21 @@ export default function DailyReport({ allOrders, menuItems }: { allOrders: Order
         <div className="space-y-6">
             <div className="grid gap-4 md:grid-cols-3">
                 <Card>
-                    <CardHeader><CardTitle>Total Revenue</CardTitle></CardHeader>
-                    <CardContent><p className="text-3xl font-bold">${totalRevenue.toFixed(2)}</p></CardContent>
+                    <CardHeader><CardTitle>Total Pendapatan</CardTitle></CardHeader>
+                    <CardContent><p className="text-3xl font-bold">Rp{totalRevenue.toLocaleString('id-ID')}</p></CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle>Total Transactions</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>Total Transaksi</CardTitle></CardHeader>
                     <CardContent><p className="text-3xl font-bold">{totalTransactions}</p></CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle>Average Order Value</CardTitle></CardHeader>
-                    <CardContent><p className="text-3xl font-bold">${averageOrderValue.toFixed(2)}</p></CardContent>
+                    <CardHeader><CardTitle>Rata-rata Nilai Pesanan</CardTitle></CardHeader>
+                    <CardContent><p className="text-3xl font-bold">Rp{averageOrderValue.toLocaleString('id-ID')}</p></CardContent>
                 </Card>
             </div>
             
             <Card>
-                <CardHeader><CardTitle>Sales by Hour</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Penjualan per Jam</CardTitle></CardHeader>
                 <CardContent className="h-[300px] w-full">
                     <ResponsiveContainer>
                         <AreaChart data={salesByHour} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
@@ -51,8 +51,8 @@ export default function DailyReport({ allOrders, menuItems }: { allOrders: Order
                             </defs>
                             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                             <XAxis dataKey="hour" fontSize={12} tickLine={false} axisLine={false} />
-                            <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `$${value}`} />
-                            <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))" }} />
+                            <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `Rp${Number(value).toLocaleString('id-ID')}`} />
+                            <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))" }} formatter={(value: number) => `Rp${value.toLocaleString('id-ID')}`} />
                             <Area type="monotone" dataKey="sales" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorSales)" />
                         </AreaChart>
                     </ResponsiveContainer>
@@ -60,15 +60,15 @@ export default function DailyReport({ allOrders, menuItems }: { allOrders: Order
             </Card>
 
             <Card>
-                <CardHeader><CardTitle>Completed Transactions</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Transaksi Selesai</CardTitle></CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Order ID</TableHead>
-                                <TableHead>Table</TableHead>
-                                <TableHead>Time</TableHead>
-                                <TableHead className="text-right">Amount</TableHead>
+                                <TableHead>ID Pesanan</TableHead>
+                                <TableHead>Meja</TableHead>
+                                <TableHead>Waktu</TableHead>
+                                <TableHead className="text-right">Jumlah</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -77,7 +77,7 @@ export default function DailyReport({ allOrders, menuItems }: { allOrders: Order
                                     <TableCell>{order.id}</TableCell>
                                     <TableCell>{order.table}</TableCell>
                                     <TableCell>{new Date(order.createdAt).toLocaleTimeString()}</TableCell>
-                                    <TableCell className="text-right font-medium">${order.total.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right font-medium">Rp{order.total.toLocaleString('id-ID')}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

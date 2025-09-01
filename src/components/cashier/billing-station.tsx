@@ -12,12 +12,12 @@ const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
     <div className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
             <h1 className="text-2xl font-bold">SwiftPOS</h1>
-            <p className="text-sm">Thank you for your visit!</p>
+            <p className="text-sm">Terima kasih atas kunjungan Anda!</p>
         </div>
         <div className="mb-4">
-            <p><strong>Order ID:</strong> {order.id}</p>
-            <p><strong>Table:</strong> {order.table}</p>
-            <p><strong>Date:</strong> {new Date(order.createdAt).toLocaleString()}</p>
+            <p><strong>ID Pesanan:</strong> {order.id}</p>
+            <p><strong>Meja:</strong> {order.table}</p>
+            <p><strong>Tanggal:</strong> {new Date(order.createdAt).toLocaleString()}</p>
         </div>
         <Separator className="my-4 bg-gray-300" />
         <ul>
@@ -26,7 +26,7 @@ const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
                 return (
                     <li key={item.menuItemId} className="flex justify-between py-1">
                         <span>{menuItem?.name} x{item.quantity}</span>
-                        <span>${(item.price * item.quantity).toFixed(2)}</span>
+                        <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
                     </li>
                 );
             })}
@@ -34,10 +34,10 @@ const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
         <Separator className="my-4 bg-gray-300" />
         <div className="flex justify-between font-bold text-lg">
             <p>Total</p>
-            <p>${order.total.toFixed(2)}</p>
+            <p>Rp{order.total.toLocaleString('id-ID')}</p>
         </div>
         <div className="text-center mt-8 text-xs">
-            <p>Come again soon!</p>
+            <p>Silakan datang kembali!</p>
         </div>
     </div>
 );
@@ -63,8 +63,8 @@ export default function BillingStation({ initialOrders, menuItems }: { initialOr
         <>
             <Card>
                 <CardHeader>
-                    <CardTitle>Open Bills</CardTitle>
-                    <CardDescription>{openOrders.length} bills currently open.</CardDescription>
+                    <CardTitle>Tagihan Terbuka</CardTitle>
+                    <CardDescription>{openOrders.length} tagihan saat ini terbuka.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -72,14 +72,14 @@ export default function BillingStation({ initialOrders, menuItems }: { initialOr
                             <div key={order.id} className="p-4 rounded-lg bg-secondary border border-border flex flex-col justify-between">
                                 <div>
                                     <h3 className="font-bold font-headline">{order.table}</h3>
-                                    <p className="text-sm text-muted-foreground">Order ID: {order.id}</p>
-                                    <p className="font-semibold mt-2">${order.total.toFixed(2)}</p>
+                                    <p className="text-sm text-muted-foreground">ID Pesanan: {order.id}</p>
+                                    <p className="font-semibold mt-2">Rp{order.total.toLocaleString('id-ID')}</p>
                                 </div>
                                 <Button className="mt-4 w-full" size="sm" onClick={() => setSelectedOrder(order)}>
-                                    View Bill
+                                    Lihat Tagihan
                                 </Button>
                             </div>
-                        )) : <p className="text-muted-foreground col-span-full">No open bills.</p>}
+                        )) : <p className="text-muted-foreground col-span-full">Tidak ada tagihan terbuka.</p>}
                     </div>
                 </CardContent>
             </Card>
@@ -89,7 +89,7 @@ export default function BillingStation({ initialOrders, menuItems }: { initialOr
                     {selectedOrder && (
                         <>
                             <DialogHeader>
-                                <DialogTitle className="font-headline">Bill for {selectedOrder.table}</DialogTitle>
+                                <DialogTitle className="font-headline">Tagihan untuk {selectedOrder.table}</DialogTitle>
                             </DialogHeader>
                             <div className="max-h-[60vh] overflow-y-auto p-1">
                                 <div ref={billRef}>
@@ -97,9 +97,9 @@ export default function BillingStation({ initialOrders, menuItems }: { initialOr
                                 </div>
                             </div>
                             <DialogFooter>
-                                <Button variant="outline" onClick={() => setSelectedOrder(null)}>Cancel</Button>
-                                <Button variant="secondary" onClick={handlePrint}>Print Bill</Button>
-                                <Button onClick={() => handleCloseBill(selectedOrder.id)}>Pay & Close</Button>
+                                <Button variant="outline" onClick={() => setSelectedOrder(null)}>Batal</Button>
+                                <Button variant="secondary" onClick={handlePrint}>Cetak Tagihan</Button>
+                                <Button onClick={() => handleCloseBill(selectedOrder.id)}>Bayar & Tutup</Button>
                             </DialogFooter>
                         </>
                     )}

@@ -183,7 +183,7 @@ export default function OrderStation({
                                <div key={item.menuItemId} className="flex justify-between items-center text-sm">
                                    <span>{menuItem?.name} x {item.quantity}</span>
                                    <div className="flex items-center gap-2">
-                                     <span>${(item.price * item.quantity).toFixed(2)}</span>
+                                     <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.menuItemId)}><Trash className="h-3 w-3 text-destructive" /></Button>
                                    </div>
                                </div>
@@ -193,7 +193,7 @@ export default function OrderStation({
                     </div>
                      <div className="font-bold text-lg mt-4 flex justify-between border-t pt-2">
                         <span>Total:</span>
-                        <span>${calculateTotal().toFixed(2)}</span>
+                        <span>Rp{calculateTotal().toLocaleString('id-ID')}</span>
                     </div>
                  </div>
             </div>
@@ -204,7 +204,7 @@ export default function OrderStation({
                      <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
                          <div>
                              <p className="font-medium">{item.name}</p>
-                             <p className="text-sm text-muted-foreground">${item.price.toFixed(2)}</p>
+                             <p className="text-sm text-muted-foreground">Rp{item.price.toLocaleString('id-ID')}</p>
                          </div>
                          <Button size="sm" variant="outline" onClick={() => handleAddItem(item.id)}>
                             <PlusCircle className="h-4 w-4 mr-2"/> Add

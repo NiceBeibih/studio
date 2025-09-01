@@ -167,7 +167,7 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
               <TableRow key={item.id}>
                 <TableCell className="font-medium">{item.name}</TableCell>
                 <TableCell>{item.category}</TableCell>
-                <TableCell>${item.price.toFixed(2)}</TableCell>
+                <TableCell>Rp{item.price.toLocaleString('id-ID')}</TableCell>
                 <TableCell>{item.stock}</TableCell>
                 <TableCell>
                   {item.discount ? (
@@ -207,7 +207,7 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <FormField control={form.control} name="price" render={({ field }) => (
-                  <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" step="1000" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="stock" render={({ field }) => (
                   <FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>

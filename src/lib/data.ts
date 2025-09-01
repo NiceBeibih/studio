@@ -32,12 +32,12 @@ export type Order = {
 };
 
 export const menuItems: MenuItem[] = [
-  { id: "1", name: "Margherita Pizza", price: 12.99, category: "Main Course", stock: 20 },
-  { id: "2", name: "Caesar Salad", price: 8.50, category: "Appetizer", stock: 30 },
-  { id: "3", name: "Spaghetti Carbonara", price: 15.00, category: "Main Course", stock: 15 },
-  { id: "4", name: "Tiramisu", price: 6.75, category: "Dessert", stock: 25 },
-  { id: "5", name: "Iced Tea", price: 2.50, category: "Beverage", stock: 50 },
-  { id: "6", name: "Garlic Bread", price: 4.99, category: "Appetizer", stock: 40, discount: {
+  { id: "1", name: "Margherita Pizza", price: 208000, category: "Main Course", stock: 20 },
+  { id: "2", name: "Caesar Salad", price: 136000, category: "Appetizer", stock: 30 },
+  { id: "3", name: "Spaghetti Carbonara", price: 240000, category: "Main Course", stock: 15 },
+  { id: "4", name: "Tiramisu", price: 108000, category: "Dessert", stock: 25 },
+  { id: "5", name: "Iced Tea", price: 40000, category: "Beverage", stock: 50 },
+  { id: "6", name: "Garlic Bread", price: 80000, category: "Appetizer", stock: 40, discount: {
     percentage: 10,
     startDate: new Date(new Date().setDate(new Date().getDate() - 2)),
     endDate: new Date(new Date().setDate(new Date().getDate() + 5)),
@@ -58,20 +58,20 @@ export const orders: Order[] = [
     table: "Table 5",
     customer: { phone: "555-1234", type: "repeat", location: "City Center" },
     items: [
-      { menuItemId: "1", quantity: 1, price: 12.99 },
-      { menuItemId: "5", quantity: 2, price: 2.50 },
+      { menuItemId: "1", quantity: 1, price: 208000 },
+      { menuItemId: "5", quantity: 2, price: 40000 },
     ],
     status: "open",
-    total: 17.99,
+    total: 288000,
     createdAt: new Date(new Date().setHours(12, 30)),
   },
   {
     id: "ORD002",
     table: "Table 2",
     customer: { phone: "555-5678", type: "new", location: "Suburbs" },
-    items: [{ menuItemId: "3", quantity: 2, price: 15.00 }],
+    items: [{ menuItemId: "3", quantity: 2, price: 240000 }],
     status: "open",
-    total: 30.00,
+    total: 480000,
     createdAt: new Date(new Date().setHours(13, 15)),
   },
   {
@@ -79,11 +79,11 @@ export const orders: Order[] = [
     table: "Takeaway",
     customer: { phone: "555-9999", type: "repeat", location: "Downtown" },
     items: [
-        { menuItemId: '2', quantity: 1, price: 8.50 },
-        { menuItemId: '4', quantity: 1, price: 6.75 },
+        { menuItemId: '2', quantity: 1, price: 136000 },
+        { menuItemId: '4', quantity: 1, price: 108000 },
     ],
     status: "closed",
-    total: 15.25,
+    total: 244000,
     createdAt: new Date(new Date().setHours(11, 45)),
   }
 ];
