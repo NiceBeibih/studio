@@ -250,11 +250,42 @@ export default function OrderStation() {
   return (
     <>
       <div className="flex justify-end mb-4">
-        <DialogTrigger asChild>
-            <Button onClick={() => setIsMergeTableDialogOpen(true)} variant="outline">
-                <Merge className="mr-2 h-4 w-4"/> Gabung Meja
-            </Button>
-        </DialogTrigger>
+        <Dialog open={isMergeTableDialogOpen} onOpenChange={setIsMergeTableDialogOpen}>
+            <DialogTrigger asChild>
+                <Button variant="outline">
+                    <Merge className="mr-2 h-4 w-4"/> Gabung Meja
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Gabung Meja</DialogTitle>
+              </DialogHeader>
+              <div className="py-4 space-y-4">
+                <div>
+                  <Label htmlFor="merge-source-table">Meja Sumber (Yang akan digabung)</Label>
+                  <Select onValueChange={setMergeSourceTable}>
+                    <SelectTrigger id="merge-source-table"><SelectValue placeholder="Pilih meja sumber..." /></SelectTrigger>
+                    <SelectContent>
+                      {orders.filter(o => o.status === 'open').map(o => <SelectItem key={o.id} value={o.table}>{o.table}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="merge-dest-table">Meja Tujuan</Label>
+                  <Select onValueChange={(val) => setEditingOrder(orders.find(o => o.table === val && o.status === 'open') || null)}>
+                    <SelectTrigger id="merge-dest-table"><SelectValue placeholder="Pilih meja tujuan..." /></SelectTrigger>
+                    <SelectContent>
+                      {orders.filter(o => o.status === 'open' && o.table !== mergeSourceTable).map(o => <SelectItem key={o.id} value={o.table}>{o.table}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setIsMergeTableDialogOpen(false)}>Batal</Button>
+                <Button onClick={handleMergeTable} disabled={!mergeSourceTable || !editingOrder}>Gabungkan</Button>
+              </DialogFooter>
+            </DialogContent>
+        </Dialog>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
         {tables.map((table) => {
@@ -282,11 +313,37 @@ export default function OrderStation() {
           <DialogHeader className="flex-row items-center justify-between pr-6">
             <DialogTitle className="font-headline">{editingOrder ? `Edit Order for ${selectedTable}` : `New Order for ${selectedTable}`}</DialogTitle>
             {editingOrder && (
-                <DialogTrigger asChild>
-                    <Button variant="outline" size="sm" onClick={() => setIsMoveTableDialogOpen(true)}>
-                        <Move className="mr-2 h-4 w-4"/> Pindah Meja
-                    </Button>
-                </DialogTrigger>
+                <Dialog open={isMoveTableDialogOpen} onOpenChange={setIsMoveTableDialogOpen}>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="sm">
+                            <Move className="mr-2 h-4 w-4"/> Pindah Meja
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Pindah Meja</DialogTitle>
+                        </DialogHeader>
+                        <div className="py-4">
+                            <Label htmlFor="target-table">Pilih Meja Tujuan</Label>
+                            <Select onValueChange={setMoveTargetTable}>
+                                <SelectTrigger id="target-table">
+                                    <SelectValue placeholder="Pilih meja..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {tables
+                                        .filter(t => !orders.some(o => o.table === t.name && o.status === 'open') && t.name !== editingOrder?.table)
+                                        .map(t => (
+                                        <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <DialogFooter>
+                            <Button variant="ghost" onClick={() => setIsMoveTableDialogOpen(false)}>Batal</Button>
+                            <Button onClick={handleMoveTable} disabled={!moveTargetTable}>Pindahkan</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             )}
           </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 overflow-hidden flex-1">
@@ -362,65 +419,6 @@ export default function OrderStation() {
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setIsOrderFormOpen(false)}>Batal</Button>
             <Button type="submit" form="order-form">{editingOrder ? 'Perbarui Pesanan' : 'Buat Pesanan'}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      
-      <Dialog open={isMoveTableDialogOpen} onOpenChange={setIsMoveTableDialogOpen}>
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>Pindah Meja</DialogTitle>
-            </DialogHeader>
-            <div className="py-4">
-                <Label htmlFor="target-table">Pilih Meja Tujuan</Label>
-                <Select onValueChange={setMoveTargetTable}>
-                    <SelectTrigger id="target-table">
-                        <SelectValue placeholder="Pilih meja..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {tables
-                            .filter(t => !orders.some(o => o.table === t.name && o.status === 'open') && t.name !== editingOrder?.table)
-                            .map(t => (
-                            <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
-            <DialogFooter>
-                <Button variant="ghost" onClick={() => setIsMoveTableDialogOpen(false)}>Batal</Button>
-                <Button onClick={handleMoveTable} disabled={!moveTargetTable}>Pindahkan</Button>
-            </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      
-      <Dialog open={isMergeTableDialogOpen} onOpenChange={setIsMergeTableDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Gabung Meja</DialogTitle>
-          </DialogHeader>
-          <div className="py-4 space-y-4">
-            <div>
-              <Label htmlFor="merge-source-table">Meja Sumber (Yang akan digabung)</Label>
-              <Select onValueChange={setMergeSourceTable}>
-                <SelectTrigger id="merge-source-table"><SelectValue placeholder="Pilih meja sumber..." /></SelectTrigger>
-                <SelectContent>
-                  {orders.filter(o => o.status === 'open').map(o => <SelectItem key={o.id} value={o.table}>{o.table}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="merge-dest-table">Meja Tujuan</Label>
-              <Select onValueChange={(val) => setEditingOrder(orders.find(o => o.table === val && o.status === 'open') || null)}>
-                <SelectTrigger id="merge-dest-table"><SelectValue placeholder="Pilih meja tujuan..." /></SelectTrigger>
-                <SelectContent>
-                  {orders.filter(o => o.status === 'open' && o.table !== mergeSourceTable).map(o => <SelectItem key={o.id} value={o.table}>{o.table}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsMergeTableDialogOpen(false)}>Batal</Button>
-            <Button onClick={handleMergeTable} disabled={!mergeSourceTable || !editingOrder}>Gabungkan</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
