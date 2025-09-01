@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode, Fragment } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Armchair,
@@ -54,9 +54,19 @@ const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }
 const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
   const [userRole, setUserRole] = useState<Role | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
+  useEffect(() => {
+    const checkSize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkSize();
+    window.addEventListener('resize', checkSize);
+    return () => window.removeEventListener('resize', checkSize);
+  }, []);
+  
   useEffect(() => {
     setIsMounted(true);
     const role = localStorage.getItem("userRole") as Role;
@@ -123,11 +133,11 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
   const currentNavItems = navItems[navRole] || [];
 
-  const NavContent = ({ isMobile = false }: { isMobile?: boolean }) => {
-    const Wrapper = isMobile ? React.Fragment : TooltipProvider;
+  const NavContent = () => {
+    const Wrapper = isMobile ? Fragment : TooltipProvider;
     
     return (
-    <>
+    <Wrapper>
       <div className="p-4 py-6 border-b flex justify-center">
           <div className="flex items-center gap-2">
               <Utensils className="h-8 w-8 text-primary" />
@@ -135,8 +145,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
       </div>
       <div className="flex flex-col items-center flex-grow p-4 space-y-2">
         {currentNavItems.map((item) => (
-          <Wrapper key={item.href}>
-            <Tooltip>
+            <Tooltip key={item.href}>
               <TooltipTrigger asChild>
                 <Button
                   variant={pathname.startsWith(item.href) ? "secondary" : "ghost"}
@@ -147,28 +156,29 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
                   {item.icon}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="right">
-                <p>{item.label}</p>
-              </TooltipContent>
+              {!isMobile && (
+                <TooltipContent side="right">
+                    <p>{item.label}</p>
+                </TooltipContent>
+              )}
             </Tooltip>
-          </Wrapper>
         ))}
       </div>
       <div className="p-4 mt-auto">
-        <Wrapper>
-          <Tooltip>
+        <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
                 <LogOut className="w-5 h-5" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="right">
-              <p>Logout</p>
-            </TooltipContent>
-          </Tooltip>
-        </Wrapper>
+            {!isMobile && (
+                <TooltipContent side="right">
+                <p>Logout</p>
+                </TooltipContent>
+            )}
+        </Tooltip>
       </div>
-    </>
+    </Wrapper>
   )};
 
   return (
@@ -181,7 +191,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
                 </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
-                    <NavContent isMobile={true} />
+                    <NavContent />
                 </SheetContent>
             </Sheet>
             <Utensils className="h-7 w-7 text-primary" />
