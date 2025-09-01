@@ -20,7 +20,7 @@ const formSchema = z.object({
   id: z.string().optional(),
   username: z.string().min(3, "Username must be at least 3 characters."),
   role: z.enum(["waitstaff", "cashier", "stock-keeper-kitchen", "stock-keeper-floor", "stock-keeper-facility", "stock-keeper-factory"]),
-  password: z.string().min(6, "Password must be at least 6 characters."),
+  password: z.string().min(3, "Password must be at least 3 characters."),
 });
 
 type UserFormValues = z.infer<typeof formSchema>;

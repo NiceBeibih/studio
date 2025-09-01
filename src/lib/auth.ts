@@ -23,13 +23,13 @@ class UserManager {
 
   private constructor() {
     this.users = [
-        { id: 'admin', username: 'admin', role: 'admin', password: 'ijoijoan213' },
-        { id: 'waiter1', username: 'pramusaji1', role: 'waitstaff', password: 'password123' },
-        { id: 'cashier1', username: 'kasir1', role: 'cashier', password: 'password123' },
-        { id: 'sk-kitchen', username: 'skkitchen', role: 'stock-keeper-kitchen', password: 'password123' },
-        { id: 'sk-floor', username: 'skfloor', role: 'stock-keeper-floor', password: 'password123' },
-        { id: 'sk-facility', username: 'skfacility', role: 'stock-keeper-facility', password: 'password123' },
-        { id: 'sk-factory', username: 'skfactory', role: 'stock-keeper-factory', password: 'password123' },
+        { id: 'admin', username: 'admin', role: 'admin', password: '123' },
+        { id: 'waiter1', username: 'pramusaji1', role: 'waitstaff', password: '123' },
+        { id: 'cashier1', username: 'kasir1', role: 'cashier', password: '123' },
+        { id: 'sk-kitchen', username: 'skkitchen', role: 'stock-keeper-kitchen', password: '123' },
+        { id: 'sk-floor', username: 'skfloor', role: 'stock-keeper-floor', password: '123' },
+        { id: 'sk-facility', username: 'skfacility', role: 'stock-keeper-facility', password: '123' },
+        { id: 'sk-factory', username: 'skfactory', role: 'stock-keeper-factory', password: '123' },
     ];
   }
 
