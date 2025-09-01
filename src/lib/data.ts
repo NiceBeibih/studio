@@ -110,53 +110,7 @@ const initialMenuItems: MenuItem[] = [
     }},
 ];
 
-const initialOrders: Order[] = [
-  {
-    id: "ORD-1",
-    table: "Table 5",
-    pax: 2,
-    customer: { name: "John Doe", phone: "555-1234", type: "repeat", location: "City Center" },
-    items: [
-      { menuItemId: "1", quantity: 1, price: 125000, originalPrice: 125000, discountAmount: 0 },
-      { menuItemId: "5", quantity: 2, price: 25000, originalPrice: 25000, discountAmount: 0 },
-    ],
-    status: "open",
-    subtotal: 175000,
-    tax: 17500,
-    total: 192500,
-    totalDiscount: 0,
-    createdAt: new Date(new Date().setHours(12, 30)),
-  },
-  {
-    id: "ORD-2",
-    table: "Table 2",
-    pax: 2,
-    customer: { name: "Jane Smith", phone: "555-5678", type: "new", location: "Suburbs" },
-    items: [{ menuItemId: "3", quantity: 2, price: 110000, originalPrice: 110000, discountAmount: 0 }],
-    status: "open",
-    subtotal: 220000,
-    tax: 22000,
-    total: 242000,
-    totalDiscount: 0,
-    createdAt: new Date(new Date().setHours(13, 15)),
-  },
-  {
-    id: "ORD-3",
-    table: "Takeaway 1",
-    pax: 1,
-    customer: { name: "Peter Jones", phone: "555-9999", type: "repeat", location: "Downtown" },
-    items: [
-        { menuItemId: '2', quantity: 1, price: 75000, originalPrice: 75000, discountAmount: 0 },
-        { menuItemId: '4', quantity: 1, price: 65000, originalPrice: 65000, discountAmount: 0 },
-    ],
-    status: "closed",
-    subtotal: 140000,
-    tax: 14000,
-    total: 154000,
-    totalDiscount: 0,
-    createdAt: new Date(new Date().setHours(11, 45)),
-  }
-];
+const initialOrders: Order[] = [];
 
 
 // In a real application, this data would be in a database.
@@ -275,10 +229,10 @@ class DataManager {
 export const dataManager = DataManager.getInstance();
 
 export const customerData = [
-  { month: "January", new: 45, repeat: 25 },
-  { month: "February", new: 55, repeat: 35 },
-  { month: "March", new: 60, repeat: 48 },
-  { month: "April", new: 50, repeat: 55 },
-  { month: "May", new: 70, repeat: 60 },
-  { month: "June", new: 65, repeat: 68 },
+  { month: "January", new: 0, repeat: 0 },
+  { month: "February", new: 0, repeat: 0 },
+  { month: "March", new: 0, repeat: 0 },
+  { month: "April", new: 0, repeat: 0 },
+  { month: "May", new: 0, repeat: 0 },
+  { month: "June", new: 0, repeat: 0 },
 ];
