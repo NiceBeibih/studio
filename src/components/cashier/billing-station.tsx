@@ -33,9 +33,19 @@ const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
             })}
         </ul>
         <Separator className="my-4 bg-gray-300" />
-        <div className="flex justify-between font-bold text-lg">
-            <p>Total</p>
-            <p>Rp{order.total.toLocaleString('id-ID')}</p>
+        <div className='space-y-2'>
+             <div className="flex justify-between">
+                <p>Subtotal</p>
+                <p>Rp{order.subtotal.toLocaleString('id-ID')}</p>
+            </div>
+             <div className="flex justify-between">
+                <p>Pajak (10%)</p>
+                <p>Rp{order.tax.toLocaleString('id-ID')}</p>
+            </div>
+            <div className="flex justify-between font-bold text-lg">
+                <p>Total</p>
+                <p>Rp{order.total.toLocaleString('id-ID')}</p>
+            </div>
         </div>
         <div className="text-center mt-8 text-xs">
             <p>Silakan datang kembali!</p>

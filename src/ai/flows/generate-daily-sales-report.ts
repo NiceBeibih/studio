@@ -31,7 +31,7 @@ const prompt = ai.definePrompt({
   prompt: `You are a data processing agent. Your task is to convert a JSON object containing daily sales data into a valid CSV format string.
 
 The JSON data is provided below. You must create a CSV with the following headers:
-"OrderID", "Table", "Pax", "CustomerName", "CustomerType", "TotalAmount", "Time"
+"OrderID", "Table", "Pax", "CustomerName", "CustomerType", "Subtotal", "Tax", "TotalAmount", "Time"
 
 Parse the 'closedOrders' array from the JSON and map each order to a row in the CSV. Ensure all values are properly quoted.
 

@@ -61,6 +61,8 @@ const reservationFormSchema = z.object({
 type OrderFormValues = z.infer<typeof orderFormSchema>;
 type ReservationFormValues = z.infer<typeof reservationFormSchema>;
 
+const TAX_RATE = 0.10; // 10%
+
 export default function OrderStation() {
   const [orders, setOrders] = useState<Order[]>(dataManager.orders);
   const [menuItemsData, setMenuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
@@ -167,8 +169,11 @@ export default function OrderStation() {
      });
   }
 
-  const calculateTotal = () => {
-    return currentOrderItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const calculateTotals = () => {
+    const subtotal = currentOrderItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+    const tax = subtotal * TAX_RATE;
+    const total = subtotal + tax;
+    return { subtotal, tax, total };
   }
 
   const onOrderSubmit = (data: OrderFormValues) => {
@@ -180,6 +185,7 @@ export default function OrderStation() {
         });
         return;
     }
+    const { subtotal, tax, total } = calculateTotals();
 
     if (editingOrder) {
         const updatedOrder: Order = {
@@ -193,7 +199,9 @@ export default function OrderStation() {
                 location: data.customerLocation || ''
             },
             items: currentOrderItems,
-            total: calculateTotal(),
+            subtotal,
+            tax,
+            total,
             notes: data.notes,
         };
         dataManager.orders = dataManager.orders.map(o => o.id === editingOrder.id ? updatedOrder : o);
@@ -211,7 +219,9 @@ export default function OrderStation() {
             },
             items: currentOrderItems,
             status: 'open',
-            total: calculateTotal(),
+            subtotal,
+            tax,
+            total,
             createdAt: new Date(),
             notes: data.notes,
         };
@@ -235,6 +245,8 @@ export default function OrderStation() {
         customer: { name: data.customerName },
         items: [],
         status: 'reserved',
+        subtotal: 0,
+        tax: 0,
         total: 0,
         createdAt: new Date(),
         notes: data.notes,
@@ -544,7 +556,9 @@ export default function OrderStation() {
                          orderItems={currentOrderItems} 
                          menuItems={menuItemsData}
                          onRemoveItem={handleRemoveItem}
-                         total={calculateTotal()}
+                         subtotal={calculateTotals().subtotal}
+                         tax={calculateTotals().tax}
+                         total={calculateTotals().total}
                        />
                     </TabsContent>
                 </Tabs>
@@ -563,7 +577,9 @@ export default function OrderStation() {
                          orderItems={currentOrderItems} 
                          menuItems={menuItemsData}
                          onRemoveItem={handleRemoveItem}
-                         total={calculateTotal()}
+                         subtotal={calculateTotals().subtotal}
+                         tax={calculateTotals().tax}
+                         total={calculateTotals().total}
                        />
                   </div>
                 </div>
@@ -604,11 +620,13 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
 );
 
 // Extracted Order Summary Component
-const OrderSummary = ({ editingOrder, orderItems, menuItems, onRemoveItem, total }: {
+const OrderSummary = ({ editingOrder, orderItems, menuItems, onRemoveItem, subtotal, tax, total }: {
   editingOrder: Order | null,
   orderItems: OrderItem[],
   menuItems: MenuItem[],
   onRemoveItem: (id: string) => void,
+  subtotal: number,
+  tax: number,
   total: number
 }) => (
   <div className="flex-1 flex flex-col pr-2">
@@ -635,10 +653,20 @@ const OrderSummary = ({ editingOrder, orderItems, menuItems, onRemoveItem, total
         {orderItems.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Belum ada item.</p>}
       </div>
     </ScrollArea>
-      <div className="font-bold text-lg mt-4 flex justify-between border-t pt-2">
-        <span>Total:</span>
-        <span>Rp{total.toLocaleString('id-ID')}</span>
-    </div>
+      <div className="text-sm mt-4 space-y-1 border-t pt-2">
+        <div className="flex justify-between">
+            <span>Subtotal:</span>
+            <span>Rp{subtotal.toLocaleString('id-ID')}</span>
+        </div>
+        <div className="flex justify-between">
+            <span>Pajak (10%):</span>
+            <span>Rp{tax.toLocaleString('id-ID')}</span>
+        </div>
+        <div className="font-bold text-lg flex justify-between">
+            <span>Total:</span>
+            <span>Rp{total.toLocaleString('id-ID')}</span>
+        </div>
+      </div>
   </div>
 );
     

@@ -43,7 +43,7 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
                     <th className="p-2">Table</th>
                     <th className="p-2">Pax</th>
                     <th className="p-2">Time</th>
-                    <th className="p-2 text-right">Amount</th>
+                    <th className="p-2 text-right">Amount (Incl. Tax)</th>
                 </tr>
             </thead>
             <tbody>

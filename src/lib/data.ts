@@ -34,6 +34,8 @@ export type Order = {
   };
   items: OrderItem[];
   status: "open" | "closed" | "reserved";
+  subtotal: number;
+  tax: number;
   total: number;
   createdAt: Date;
   mergedWith?: string[];
@@ -113,7 +115,9 @@ const initialOrders: Order[] = [
       { menuItemId: "5", quantity: 2, price: 25000 },
     ],
     status: "open",
-    total: 175000,
+    subtotal: 175000,
+    tax: 17500,
+    total: 192500,
     createdAt: new Date(new Date().setHours(12, 30)),
   },
   {
@@ -123,7 +127,9 @@ const initialOrders: Order[] = [
     customer: { name: "Jane Smith", phone: "555-5678", type: "new", location: "Suburbs" },
     items: [{ menuItemId: "3", quantity: 2, price: 110000 }],
     status: "open",
-    total: 220000,
+    subtotal: 220000,
+    tax: 22000,
+    total: 242000,
     createdAt: new Date(new Date().setHours(13, 15)),
   },
   {
@@ -136,7 +142,9 @@ const initialOrders: Order[] = [
         { menuItemId: '4', quantity: 1, price: 65000 },
     ],
     status: "closed",
-    total: 140000,
+    subtotal: 140000,
+    tax: 14000,
+    total: 154000,
     createdAt: new Date(new Date().setHours(11, 45)),
   }
 ];
