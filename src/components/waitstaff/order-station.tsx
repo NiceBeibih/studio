@@ -471,7 +471,11 @@ export default function OrderStation() {
           
           let tableDisplayName = table.name;
           if (order?.mergedWith && order.mergedWith.length > 0) {
-              tableDisplayName = [table.name, ...order.mergedWith].join(' & ');
+              const allTables = [table.name, ...order.mergedWith];
+              tableDisplayName = allTables.map((name, index) => {
+                  if (index === 0) return name;
+                  return name.replace('Table ', '');
+              }).join(' & ');
           }
 
           return (
@@ -767,6 +771,7 @@ let setCurrentOrderItems: React.Dispatch<React.SetStateAction<OrderItem[]>> = ()
     
 
     
+
 
 
 
