@@ -24,6 +24,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
@@ -40,6 +41,7 @@ const orderFormSchema = z.object({
   customerPhone: z.string().optional(),
   customerType: z.enum(["new", "repeat"]),
   customerLocation: z.string().min(1, "Location is required."),
+  notes: z.string().optional(),
 }).refine(data => data.customerType === 'new' ? (data.customerPhone && data.customerPhone.length > 0) : true, {
   message: "Phone number is required for new customers.",
   path: ["customerPhone"],
@@ -48,6 +50,7 @@ const orderFormSchema = z.object({
 const reservationFormSchema = z.object({
     table: z.string().min(1),
     customerName: z.string().min(1, "Customer name is required."),
+    notes: z.string().optional(),
 });
 
 type OrderFormValues = z.infer<typeof orderFormSchema>;
@@ -76,11 +79,16 @@ export default function OrderStation() {
         customerName: "",
         customerPhone: "",
         customerLocation: "",
+        notes: "",
     },
   });
 
   const reservationForm = useForm<ReservationFormValues>({
-      resolver: zodResolver(reservationFormSchema)
+      resolver: zodResolver(reservationFormSchema),
+      defaultValues: {
+          customerName: "",
+          notes: "",
+      }
   });
   
   const refreshStateFromDataManager = () => {
@@ -100,6 +108,7 @@ export default function OrderStation() {
             customerPhone: existingOrder.customer.phone || '',
             customerLocation: existingOrder.customer.location || '',
             customerType: existingOrder.customer.type || 'new',
+            notes: existingOrder.notes || '',
         });
         setCurrentOrderItems(existingOrder.items);
     } else {
@@ -109,7 +118,8 @@ export default function OrderStation() {
             customerName: "",
             customerPhone: "",
             customerLocation: "",
-            customerType: "new"
+            customerType: "new",
+            notes: "",
         });
         setCurrentOrderItems([]);
     }
@@ -118,7 +128,7 @@ export default function OrderStation() {
   
   const openReservationForTable = (tableName: string) => {
     setSelectedTable(tableName);
-    reservationForm.reset({ table: tableName, customerName: "" });
+    reservationForm.reset({ table: tableName, customerName: "", notes: "" });
     setIsReservationFormOpen(true);
   };
 
@@ -174,6 +184,7 @@ export default function OrderStation() {
             },
             items: currentOrderItems,
             total: calculateTotal(),
+            notes: data.notes,
         };
         dataManager.orders = dataManager.orders.map(o => o.id === editingOrder.id ? updatedOrder : o);
         toast({ title: "Success", description: "Order updated successfully." });
@@ -191,6 +202,7 @@ export default function OrderStation() {
             status: 'open',
             total: calculateTotal(),
             createdAt: new Date(),
+            notes: data.notes,
         };
         dataManager.orders.push(newOrder);
         toast({ title: "Success", description: "New order created." });
@@ -210,6 +222,7 @@ export default function OrderStation() {
         status: 'reserved',
         total: 0,
         createdAt: new Date(),
+        notes: data.notes,
     };
     dataManager.orders.push(newReservation);
     toast({ title: "Success", description: `Table ${data.table} reserved for ${data.customerName}.` });
@@ -242,15 +255,10 @@ export default function OrderStation() {
   }
 
   const handleMergeTable = () => {
-    if (!mergeSourceTable || !mergeDestTable) {
-      toast({ title: "Error", description: "Source or destination table not specified.", variant: "destructive" });
-      return;
-    }
-
-    const destOrder = dataManager.orders.find(o => o.table === mergeDestTable && o.status === 'open');
+    const destOrder = dataManager.orders.find(o => o.table === mergeDestTable && o.status !== 'closed');
 
     if (!destOrder) {
-      toast({ title: "Error", description: "Destination table must have an active order.", variant: "destructive" });
+      toast({ title: "Error", description: "Destination table must have an active order or reservation.", variant: "destructive" });
       return;
     }
 
@@ -291,11 +299,11 @@ export default function OrderStation() {
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div>
-                  <Label htmlFor="merge-dest-table">Meja Tujuan (Harus ada pesanan)</Label>
+                  <Label htmlFor="merge-dest-table">Meja Tujuan (Harus ada pesanan/reservasi)</Label>
                    <Select onValueChange={setMergeDestTable} value={mergeDestTable}>
                     <SelectTrigger id="merge-dest-table"><SelectValue placeholder="Pilih meja tujuan..." /></SelectTrigger>
                     <SelectContent>
-                      {orders.filter(o => o.status === 'open' && o.table !== mergeSourceTable).map(o => <SelectItem key={o.id} value={o.table}>{o.table}</SelectItem>)}
+                      {orders.filter(o => o.status !== 'closed' && o.table !== mergeSourceTable).map(o => <SelectItem key={o.id} value={o.table}>{o.table} ({o.customer.name})</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -345,12 +353,51 @@ export default function OrderStation() {
                         <FormField control={reservationForm.control} name="customerName" render={({ field }) => (
                             <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
                         )}/>
-                        <DialogFooter>
-                            <Button variant="ghost" type="button" onClick={() => setIsReservationFormOpen(false)}>Batal</Button>
-                            <Button type="submit">Simpan Reservasi</Button>
-                        </DialogFooter>
+                        <FormField control={reservationForm.control} name="notes" render={({ field }) => (
+                            <FormItem><FormLabel>Catatan (Opsional)</FormLabel><FormControl><Textarea {...field} placeholder="Cth: Kursi bayi, dekat jendela" /></FormControl><FormMessage /></FormItem>
+                        )}/>
                     </form>
                 </Form>
+                 <DialogFooter className="sm:justify-between">
+                    <Dialog open={isMergeTableDialogOpen} onOpenChange={setIsMergeTableDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button variant="outline">
+                                <Merge className="mr-2 h-4 w-4"/> Gabung Meja
+                            </Button>
+                        </DialogTrigger>
+                         <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Gabung Meja untuk Reservasi</DialogTitle>
+                            </DialogHeader>
+                            <div className="py-4 space-y-4">
+                                <div>
+                                <Label htmlFor="merge-dest-table">Meja Tujuan (Meja reservasi saat ini)</Label>
+                                <Input id="merge-dest-table" value={reservationForm.watch('table')} disabled />
+                                </div>
+                                <div>
+                                <Label htmlFor="merge-source-table">Meja Sumber (Hanya meja kosong)</Label>
+                                <Select onValueChange={setMergeSourceTable} value={mergeSourceTable}>
+                                    <SelectTrigger id="merge-source-table"><SelectValue placeholder="Pilih meja sumber..." /></SelectTrigger>
+                                    <SelectContent>
+                                    {tables
+                                        .filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed'))
+                                        .filter(t => t.name !== reservationForm.watch('table'))
+                                        .map(t => <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                </div>
+                            </div>
+                            <DialogFooter>
+                                <Button variant="ghost" onClick={() => setIsMergeTableDialogOpen(false)}>Batal</Button>
+                                <Button onClick={handleMergeTable} disabled={!mergeSourceTable || !reservationForm.watch('table')}>Gabungkan</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                    <div className="flex gap-2">
+                        <Button variant="ghost" type="button" onClick={() => setIsReservationFormOpen(false)}>Batal</Button>
+                        <Button type="submit" form="reservation-form">Simpan Reservasi</Button>
+                    </div>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
       </div>
@@ -454,10 +501,18 @@ export default function OrderStation() {
                             </RadioGroup></FormControl>
                             <FormMessage /></FormItem>
                         )}/>
+                         <FormField control={orderForm.control} name="notes" render={({ field }) => (
+                            <FormItem><FormLabel>Catatan (Opsional)</FormLabel><FormControl><Textarea {...field} placeholder="Cth: Alergi kacang, ekstra pedas" /></FormControl><FormMessage /></FormItem>
+                        )}/>
                     </form>
                 </Form>
                  <div className="pt-4 border-t">
                     <h3 className="font-semibold font-headline text-lg">Ringkasan Pesanan</h3>
+                     {editingOrder?.notes && (
+                        <div className="text-sm text-muted-foreground p-2 bg-secondary rounded-md my-2">
+                           <strong>Catatan:</strong> {editingOrder.notes}
+                        </div>
+                    )}
                     <div className="space-y-2 mt-2 max-h-48 overflow-y-auto pr-2">
                        {currentOrderItems.map(item => {
                            const menuItem = menuItemsData.find(m => m.id === item.menuItemId);

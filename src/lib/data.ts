@@ -36,6 +36,7 @@ export type Order = {
   total: number;
   createdAt: Date;
   mergedWith?: string[];
+  notes?: string;
 };
 
 export type InventoryCategory = 'Kitchen' | 'Floor' | 'Facilities' | 'Factory';
