@@ -189,6 +189,7 @@ export default function MenuManager() {
         discountStartDate: "",
         discountEndDate: "",
         sideDishCount: 2,
+        pricePerGram: 0
       });
     }
     setIsFormOpen(true);
