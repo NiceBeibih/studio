@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogTrigger,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -26,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, List, ShoppingCart, Users, PercentCircle, PackageOpen } from "lucide-react";
-import type { Order, MenuItem, OrderItem } from "@/lib/data";
+import type { Order, MenuItem, OrderItem, TableData } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -60,8 +61,13 @@ const reservationFormSchema = z.object({
     notes: z.string().optional(),
 });
 
+const addExtraTableSchema = z.object({
+  tableName: z.string().min(1, "Table name is required."),
+});
+
 type OrderFormValues = z.infer<typeof orderFormSchema>;
 type ReservationFormValues = z.infer<typeof reservationFormSchema>;
+type AddExtraTableFormValues = z.infer<typeof addExtraTableSchema>;
 
 const TAX_RATE = 0.10; // 10%
 
@@ -78,9 +84,10 @@ const isDiscountActive = (item: MenuItem) => {
 export default function OrderStation() {
   const [orders, setOrders] = useState<Order[]>(dataManager.orders);
   const [menuItemsData, setMenuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
-  const [tables] = useState(dataManager.tables);
+  const [tables, setTables] = useState<TableData[]>(dataManager.tables);
   const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
   const [isReservationFormOpen, setIsReservationFormOpen] = useState(false);
+  const [isAddExtraTableFormOpen, setIsAddExtraTableFormOpen] = useState(false);
   const [isMoveTableDialogOpen, setIsMoveTableDialogOpen] = useState(false);
   const [isMergeTableDialogOpen, setIsMergeTableDialogOpen] = useState(false);
   const [moveTargetTable, setMoveTargetTable] = useState('');
@@ -113,10 +120,16 @@ export default function OrderStation() {
           notes: "",
       }
   });
+
+  const addExtraTableForm = useForm<AddExtraTableFormValues>({
+    resolver: zodResolver(addExtraTableSchema),
+    defaultValues: { tableName: "" },
+  });
   
   const refreshStateFromDataManager = () => {
     setOrders([...dataManager.orders]);
     setMenuItemsData([...dataManager.menuItems]);
+    setTables([...dataManager.tables]);
   }
 
   const openOrderForm = (orderToEdit: Order | null, tableName: string) => {
@@ -164,11 +177,6 @@ export default function OrderStation() {
       openOrderForm(null, newTableName);
   }
   
-  const openReservationForm = () => {
-    reservationForm.reset({ tables: [], customerName: "", pax: 1, reservationTime: "", notes: "" });
-    setIsReservationFormOpen(true);
-  };
-
   const handleAddItem = (menuItemId: string) => {
     const item = menuItemsData.find(m => m.id === menuItemId);
     if (!item || item.availability === 'sold-out') {
@@ -305,6 +313,25 @@ export default function OrderStation() {
     refreshStateFromDataManager();
     setIsReservationFormOpen(false);
   }
+
+  const onAddExtraTableSubmit = (data: AddExtraTableFormValues) => {
+    const newTable: TableData = {
+      id: `table-extra-${Date.now()}`,
+      name: data.tableName,
+      type: "extra",
+    };
+    dataManager.tables.push(newTable);
+    toast({ title: "Success", description: `Extra table "${data.tableName}" added.` });
+    refreshStateFromDataManager();
+    setIsAddExtraTableFormOpen(false);
+    addExtraTableForm.reset();
+  };
+
+  const handleDeleteExtraTable = (tableId: string) => {
+    dataManager.tables = dataManager.tables.filter(t => t.id !== tableId);
+    toast({ title: "Success", description: "Extra table removed." });
+    refreshStateFromDataManager();
+  }
   
   const handleMoveTable = () => {
     if (!editingOrder || !moveTargetTable) {
@@ -355,6 +382,8 @@ export default function OrderStation() {
   }
 
   const activeTakeawayOrders = orders.filter(o => o.table.startsWith('Takeaway') && o.status !== 'closed');
+  const standardTables = tables.filter(t => t.type === 'standard');
+  const extraTables = tables.filter(t => t.type === 'extra');
   
   return (
     <>
@@ -374,6 +403,7 @@ export default function OrderStation() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Gabung Meja</DialogTitle>
+                <DialogDescription>Gabungkan beberapa meja kosong menjadi satu pesanan.</DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div>
@@ -503,64 +533,146 @@ export default function OrderStation() {
                   <PackageOpen className="h-6 w-6 md:h-8 md:w-8 mb-2" />
                   <span className="font-bold font-headline text-base md:text-lg text-center">{order.table}</span>
                   <span className="text-xs text-center">{order.customer.name}</span>
-                </button>
+                </button>              
               ))}
             </div>
           </CardContent>
         )}
       </Card>
+      
+      <Card className="mb-6">
+        <CardHeader>
+            <CardTitle>Meja Standar</CardTitle>
+            <CardDescription>Daftar meja tetap di restoran.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                {standardTables.map((table) => {
+                    const order = orders.find((o) => (o.table === table.name || o.mergedWith?.includes(table.name)) && o.status !== "closed");
+                    const isMergedSource = orders.some(o => o.mergedWith?.includes(table.name));
+                    
+                    if (isMergedSource) return null;
 
+                    const status = order?.status; // 'open', 'reserved', or undefined
+                    
+                    let tableDisplayName = table.name;
+                    if (order?.mergedWith && order.mergedWith.length > 0) {
+                        const allTables = [table.name, ...order.mergedWith];
+                        tableDisplayName = allTables.map((name, index) => {
+                            if (index === 0) return name;
+                            const match = name.match(/\d+/);
+                            return match ? `& ${match[0]}`: `& ${name}`;
+                        }).join(' ');
+                    }
 
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-        {tables.filter(t => !t.name.startsWith('Takeaway')).map((table) => {
-          const order = orders.find((o) => (o.table === table.name || o.mergedWith?.includes(table.name)) && o.status !== "closed");
-          const isMergedSource = orders.some(o => o.mergedWith?.includes(table.name));
-          
-          if (isMergedSource) return null;
+                    return (
+                        <button
+                        key={table.id}
+                        onClick={() => openOrderForTable(table.name)}
+                        className={cn(
+                            "p-4 rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all relative",
+                            status === 'open' && "bg-primary/20 border-primary text-primary",
+                            status === 'reserved' && "bg-accent/20 border-accent text-accent",
+                            !status && "bg-card hover:border-primary/50"
+                        )}
+                        >
+                        {order?.mergedWith && order.mergedWith.length > 0 && (
+                            <Badge variant="secondary" className="absolute top-2 right-2">
+                            <Merge className="w-3 h-3 mr-1" />
+                            {order.mergedWith.length + 1}
+                            </Badge>
+                        )}
+                        {status === 'reserved' && (
+                            <Badge variant="secondary" className="absolute top-2 left-2 bg-accent/80 text-accent-foreground flex items-center gap-1">
+                            <CalendarClock className="w-3 h-3" />
+                            <span className='text-accent'>{order.reservationTime}</span>
+                            </Badge>
+                        )}
+                        <Utensils className="h-6 w-6 md:h-8 md:w-8 mb-2" />
+                        <span className="font-bold font-headline text-base md:text-lg text-center">{tableDisplayName}</span>
+                        {status === 'open' && <span className="text-xs text-center flex items-center gap-1"><Users className="w-3 h-3"/>{order.pax} orang</span>}
+                        {status === 'reserved' && <span className="text-xs text-center text-accent">{order.customer.name} ({order.pax} pax)</span>}
+                        </button>
+                    );
+                })}
+            </div>
+        </CardContent>
+      </Card>
 
-          const status = order?.status; // 'open', 'reserved', or undefined
-          
-          let tableDisplayName = table.name;
-          if (order?.mergedWith && order.mergedWith.length > 0) {
-              const allTables = [table.name, ...order.mergedWith];
-              tableDisplayName = allTables.map((name, index) => {
-                  if (index === 0) return name;
-                  const match = name.match(/\d+/);
-                  return match ? `& ${match[0]}`: `& ${name}`;
-              }).join(' ');
-          }
+      <Card>
+        <CardHeader className="flex flex-row justify-between items-center">
+            <div>
+                <CardTitle>Meja Tambahan</CardTitle>
+                <CardDescription>Meja temporer yang dibuat sesuai kebutuhan.</CardDescription>
+            </div>
+            <Dialog open={isAddExtraTableFormOpen} onOpenChange={setIsAddExtraTableFormOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline"><PlusCircle className="mr-2 h-4 w-4"/> Tambah Meja</Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Tambah Meja Tambahan</DialogTitle></DialogHeader>
+                    <Form {...addExtraTableForm}>
+                    <form id="add-extra-table-form" onSubmit={addExtraTableForm.handleSubmit(onAddExtraTableSubmit)} className="space-y-4 py-4">
+                        <FormField
+                            control={addExtraTableForm.control}
+                            name="tableName"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Nama Meja</FormLabel>
+                                <FormControl><Input {...field} placeholder="Cth: Teras 1, Sofa Pojok" /></FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </form>
+                    </Form>
+                    <DialogFooter>
+                        <Button type="button" variant="ghost" onClick={() => setIsAddExtraTableFormOpen(false)}>Batal</Button>
+                        <Button type="submit" form="add-extra-table-form">Simpan</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </CardHeader>
+        <CardContent>
+            {extraTables.length > 0 ? (
+                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {extraTables.map((table) => {
+                        const order = orders.find((o) => o.table === table.name && o.status !== "closed");
+                        const status = order?.status;
+                        return (
+                            <div key={table.id} className="relative group">
+                                <button
+                                    onClick={() => openOrderForTable(table.name)}
+                                    className={cn(
+                                        "p-4 w-full rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all",
+                                        status === 'open' && "bg-primary/20 border-primary text-primary",
+                                        !status && "bg-card hover:border-primary/50"
+                                    )}
+                                >
+                                    <Utensils className="h-6 w-6 md:h-8 md:w-8 mb-2" />
+                                    <span className="font-bold font-headline text-base md:text-lg text-center">{table.name}</span>
+                                    {status === 'open' && <span className="text-xs text-center flex items-center gap-1"><Users className="w-3 h-3"/>{order.pax} orang</span>}
+                                </button>
+                                {!status && (
+                                     <Button
+                                        variant="destructive"
+                                        size="icon"
+                                        className="absolute -top-2 -right-2 h-6 w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                        onClick={() => handleDeleteExtraTable(table.id)}
+                                    >
+                                        <Trash className="h-3 w-3" />
+                                    </Button>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            ) : (
+                <p className="text-sm text-muted-foreground text-center">Belum ada meja tambahan.</p>
+            )}
+        </CardContent>
+      </Card>
 
-          return (
-            <button
-              key={table.id}
-              onClick={() => openOrderForTable(table.name)}
-              className={cn(
-                "p-4 rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all relative",
-                status === 'open' && "bg-primary/20 border-primary text-primary",
-                status === 'reserved' && "bg-accent/20 border-accent text-accent",
-                !status && "bg-card hover:border-primary/50"
-              )}
-            >
-              {order?.mergedWith && order.mergedWith.length > 0 && (
-                <Badge variant="secondary" className="absolute top-2 right-2">
-                  <Merge className="w-3 h-3 mr-1" />
-                  {order.mergedWith.length + 1}
-                </Badge>
-              )}
-               {status === 'reserved' && (
-                <Badge variant="secondary" className="absolute top-2 left-2 bg-accent/80 text-accent-foreground flex items-center gap-1">
-                  <CalendarClock className="w-3 h-3" />
-                  <span>{order.reservationTime}</span>
-                </Badge>
-              )}
-              <Utensils className="h-6 w-6 md:h-8 md:w-8 mb-2" />
-              <span className="font-bold font-headline text-base md:text-lg text-center">{tableDisplayName}</span>
-               {status === 'open' && <span className="text-xs text-center flex items-center gap-1"><Users className="w-3 h-3"/>{order.pax} orang</span>}
-               {status === 'reserved' && <span className="text-xs text-center text-accent">{order.customer.name} ({order.pax} pax)</span>}
-            </button>
-          );
-        })}
-      </div>
 
       <Dialog open={isOrderFormOpen} onOpenChange={setIsOrderFormOpen}>
         <DialogContent className="max-w-4xl h-full md:h-[90vh] flex flex-col">
@@ -829,13 +941,3 @@ const OrderSummary = ({ editingOrder, orderItems, menuItems, onAddItem, onRemove
 
 // Add this function to the component scope to avoid passing it as a prop
 let setCurrentOrderItems: React.Dispatch<React.SetStateAction<OrderItem[]>> = () => {};
-    
-
-    
-
-
-
-
-
-
-

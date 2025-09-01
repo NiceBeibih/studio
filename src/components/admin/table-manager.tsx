@@ -38,12 +38,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { dataManager } from "@/lib/data";
-
-type TableData = {
-  id: string;
-  name: string;
-};
+import { dataManager, type TableData } from "@/lib/data";
 
 const formSchema = z.object({
   id: z.string().optional(),
@@ -70,9 +65,11 @@ export default function TableManager() {
   }
 
   const onSubmit = (data: TableFormValues) => {
+    // Admin only manages standard tables
     const newTable: TableData = {
       id: data.id || `table-${new Date().getTime()}`,
       name: data.name,
+      type: "standard",
     };
 
     if (editingTable) {
@@ -117,7 +114,7 @@ export default function TableManager() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Table List</CardTitle>
+        <CardTitle>Table List (Standard)</CardTitle>
         <Button onClick={() => handleOpenForm()}>
           <PlusCircle className="mr-2 h-4 w-4" /> Add Table
         </Button>
@@ -131,7 +128,7 @@ export default function TableManager() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {tables.map((table) => (
+            {tables.filter(t => t.type === 'standard').map((table) => (
               <TableRow key={table.id}>
                 <TableCell>{table.name}</TableCell>
                 <TableCell className="text-right">

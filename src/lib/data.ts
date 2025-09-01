@@ -1,3 +1,4 @@
+
 import type { User } from './auth';
 
 export type MenuItemAvailability = "available" | "sold-out";
@@ -23,6 +24,14 @@ export type OrderItem = {
   originalPrice: number; // Original price before discount
   discountAmount: number; // Total discount for this line item
 };
+
+export type TableType = "standard" | "extra";
+
+export type TableData = {
+  id: string;
+  name: string;
+  type: TableType;
+}
 
 export type Order = {
   id: string;
@@ -137,7 +146,7 @@ class DataManager {
     public menuItems: MenuItem[];
     public inventoryItems: InventoryItem[];
     public orders: Order[];
-    public tables: { id: string; name: string }[];
+    public tables: TableData[];
     public inventoryLogs: InventoryLog[];
     public dailyReports: DailyReportData[];
     public purchaseRequests: PurchaseRequest[];
@@ -177,28 +186,28 @@ class DataManager {
         });
 
         this.tables = [
-            { id: "1", name: "Table 1" },
-            { id: "2", name: "Table 2" },
-            { id: "3", name: "Table 3" },
-            { id: "4", name: "Table 4" },
-            { id: "5", name: "Table 5" },
-            { id: "6", name: "Table 6" },
-            { id: "7", name: "Table 7" },
-            { id: "8", name: "Table 8" },
-            { id: "9", name: "Table 9" },
-            { id: "10", name: "Table 10" },
-            { id: "11", name: "Table 11" },
-            { id: "12", name: "Table 12" },
-            { id: "13", name: "Table 13" },
-            { id: "14", name: "Table 14" },
-            { id: "15", name: "Table 15" },
-            { id: "16", name: "Table 16" },
-            { id: "17", name: "Table 17" },
-            { id: "18", name: "Table 18" },
-            { id: "19", name: "Table 19" },
-            { id: "20", name: "Table 20" },
-            { id: "21", name: "Table 21" },
-            { id: "22", name: "VIP Room" },
+            { id: "1", name: "Table 1", type: "standard" },
+            { id: "2", name: "Table 2", type: "standard" },
+            { id: "3", name: "Table 3", type: "standard" },
+            { id: "4", name: "Table 4", type: "standard" },
+            { id: "5", name: "Table 5", type: "standard" },
+            { id: "6", name: "Table 6", type: "standard" },
+            { id: "7", name: "Table 7", type: "standard" },
+            { id: "8", name: "Table 8", type: "standard" },
+            { id: "9", name: "Table 9", type: "standard" },
+            { id: "10", name: "Table 10", type: "standard" },
+            { id: "11", name: "Table 11", type: "standard" },
+            { id: "12", name: "Table 12", type: "standard" },
+            { id: "13", name: "Table 13", type: "standard" },
+            { id: "14", name: "Table 14", type: "standard" },
+            { id: "15", name: "Table 15", type: "standard" },
+            { id: "16", name: "Table 16", type: "standard" },
+            { id: "17", name: "Table 17", type: "standard" },
+            { id: "18", name: "Table 18", type: "standard" },
+            { id: "19", name: "Table 19", type: "standard" },
+            { id: "20", name: "Table 20", type: "standard" },
+            { id: "21", name: "Table 21", type: "standard" },
+            { id: "22", name: "VIP Room", type: "standard" },
         ];
         
         this.inventoryLogs = [];
@@ -247,3 +256,5 @@ export const customerData = [
   { month: "May", new: 0, repeat: 0 },
   { month: "June", new: 0, repeat: 0 },
 ];
+
+    
