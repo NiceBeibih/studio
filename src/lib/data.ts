@@ -33,12 +33,12 @@ export type Order = {
 };
 
 export const menuItems: MenuItem[] = [
-  { id: "1", name: "Margherita Pizza", price: 208000, category: "Main Course", stock: 20 },
-  { id: "2", name: "Caesar Salad", price: 136000, category: "Appetizer", stock: 30 },
-  { id: "3", name: "Spaghetti Carbonara", price: 240000, category: "Main Course", stock: 15 },
-  { id: "4", name: "Tiramisu", price: 108000, category: "Dessert", stock: 25 },
-  { id: "5", name: "Iced Tea", price: 40000, category: "Beverage", stock: 50 },
-  { id: "6", name: "Garlic Bread", price: 80000, category: "Appetizer", stock: 40, discount: {
+  { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", stock: 20 },
+  { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", stock: 30 },
+  { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", stock: 15 },
+  { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", stock: 25 },
+  { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", stock: 50 },
+  { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", stock: 40, discount: {
     percentage: 10,
     startDate: new Date(new Date().setDate(new Date().getDate() - 2)),
     endDate: new Date(new Date().setDate(new Date().getDate() + 5)),
@@ -59,20 +59,20 @@ export const orders: Order[] = [
     table: "Table 5",
     customer: { name: "John Doe", phone: "555-1234", type: "repeat", location: "City Center" },
     items: [
-      { menuItemId: "1", quantity: 1, price: 208000 },
-      { menuItemId: "5", quantity: 2, price: 40000 },
+      { menuItemId: "1", quantity: 1, price: 125000 },
+      { menuItemId: "5", quantity: 2, price: 25000 },
     ],
     status: "open",
-    total: 288000,
+    total: 175000,
     createdAt: new Date(new Date().setHours(12, 30)),
   },
   {
     id: "ORD002",
     table: "Table 2",
     customer: { name: "Jane Smith", phone: "555-5678", type: "new", location: "Suburbs" },
-    items: [{ menuItemId: "3", quantity: 2, price: 240000 }],
+    items: [{ menuItemId: "3", quantity: 2, price: 110000 }],
     status: "open",
-    total: 480000,
+    total: 220000,
     createdAt: new Date(new Date().setHours(13, 15)),
   },
   {
@@ -80,11 +80,11 @@ export const orders: Order[] = [
     table: "Takeaway",
     customer: { name: "Peter Jones", phone: "555-9999", type: "repeat", location: "Downtown" },
     items: [
-        { menuItemId: '2', quantity: 1, price: 136000 },
-        { menuItemId: '4', quantity: 1, price: 108000 },
+        { menuItemId: '2', quantity: 1, price: 75000 },
+        { menuItemId: '4', quantity: 1, price: 65000 },
     ],
     status: "closed",
-    total: 244000,
+    total: 140000,
     createdAt: new Date(new Date().setHours(11, 45)),
   }
 ];
@@ -109,6 +109,6 @@ export const tables = [
   { id: "8", name: "Table 8" },
   { id: "9", name: "Table 9" },
   { id: "10", name: "Table 10" },
-  { id: "11", name: "Table 11" },
-  { id: "12", name: "Table 12" },
+  { id: "11", name: "Takeaway" },
+  { id: "12", name: "VIP Room" },
 ];

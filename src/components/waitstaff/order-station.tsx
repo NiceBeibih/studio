@@ -23,9 +23,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { PlusCircle, Trash, Utensils } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
-import { tables as initialTables, menuItems, orders as initialOrders } from "@/lib/data";
+import { tables as initialTables, menuItems as initialMenuItems, orders as initialOrders } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 const orderFormSchema = z.object({
   table: z.string().min(1),
@@ -33,7 +34,7 @@ const orderFormSchema = z.object({
   customerPhone: z.string().optional(),
   customerType: z.enum(["new", "repeat"]),
   customerLocation: z.string().min(1, "Location is required."),
-}).refine(data => data.customerType === 'new' ? !!data.customerPhone : true, {
+}).refine(data => data.customerType === 'new' ? (data.customerPhone && data.customerPhone.length > 0) : true, {
   message: "Phone number is required for new customers.",
   path: ["customerPhone"],
 });
@@ -42,12 +43,13 @@ type OrderFormValues = z.infer<typeof orderFormSchema>;
 
 export default function OrderStation() {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [menuItemsData] = useState<MenuItem[]>(menuItems);
+  const [menuItemsData] = useState<MenuItem[]>(initialMenuItems);
   const [tables] = useState(initialTables);
   const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
   const [currentOrderItems, setCurrentOrderItems] = useState<OrderItem[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const { toast } = useToast();
 
   const form = useForm<OrderFormValues>({
     resolver: zodResolver(orderFormSchema),
@@ -59,16 +61,16 @@ export default function OrderStation() {
     },
   });
 
-  const openOrderForTable = (table: string) => {
-    const existingOrder = orders.find(o => o.table === table && o.status === 'open');
-    setSelectedTable(table);
+  const openOrderForTable = (tableName: string) => {
+    const existingOrder = orders.find(o => o.table === tableName && o.status === 'open');
+    setSelectedTable(tableName);
 
     if (existingOrder) {
         setEditingOrder(existingOrder);
         form.reset({
             table: existingOrder.table,
             customerName: existingOrder.customer.name,
-            customerPhone: existingOrder.customer.phone,
+            customerPhone: existingOrder.customer.phone || '',
             customerLocation: existingOrder.customer.location,
             customerType: existingOrder.customer.type,
         });
@@ -76,7 +78,7 @@ export default function OrderStation() {
     } else {
         setEditingOrder(null);
         form.reset({
-            table: table,
+            table: tableName,
             customerName: "",
             customerPhone: "",
             customerLocation: "",
@@ -101,7 +103,13 @@ export default function OrderStation() {
   };
 
   const handleRemoveItem = (menuItemId: string) => {
-     setCurrentOrderItems(prev => prev.filter(i => i.menuItemId !== menuItemId));
+     setCurrentOrderItems(prev => {
+        const existing = prev.find(i => i.menuItemId === menuItemId);
+        if (existing && existing.quantity > 1) {
+            return prev.map(i => i.menuItemId === menuItemId ? {...i, quantity: i.quantity - 1} : i);
+        }
+        return prev.filter(i => i.menuItemId !== menuItemId);
+     });
   }
 
   const calculateTotal = () => {
@@ -110,12 +118,15 @@ export default function OrderStation() {
 
   const onOrderSubmit = (data: OrderFormValues) => {
     if (currentOrderItems.length === 0) {
-        alert("Please add at least one item to the order.");
+        toast({
+          title: "Empty Order",
+          description: "Please add at least one item to the order.",
+          variant: "destructive",
+        });
         return;
     }
 
     if (editingOrder) {
-        // Update existing order
         const updatedOrder: Order = {
             ...editingOrder,
             customer: {
@@ -128,14 +139,14 @@ export default function OrderStation() {
             total: calculateTotal(),
         };
         setOrders(prev => prev.map(o => o.id === editingOrder.id ? updatedOrder : o));
+        toast({ title: "Success", description: "Order updated successfully." });
     } else {
-        // Create new order
         const newOrder: Order = {
             id: `ORD${Date.now()}`,
             table: data.table,
             customer: {
                 name: data.customerName,
-                phone: data.customerPhone!,
+                phone: data.customerPhone || '',
                 type: data.customerType,
                 location: data.customerLocation
             },
@@ -145,6 +156,7 @@ export default function OrderStation() {
             createdAt: new Date(),
         };
         setOrders(prev => [...prev, newOrder]);
+        toast({ title: "Success", description: "New order created." });
     }
     
     setIsOrderFormOpen(false);
@@ -180,7 +192,7 @@ export default function OrderStation() {
             <DialogTitle className="font-headline">{editingOrder ? `Edit Order for ${selectedTable}` : `New Order for ${selectedTable}`}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 overflow-hidden flex-1">
-            <div className="flex flex-col space-y-4">
+            <div className="flex flex-col space-y-4 overflow-y-auto pr-4">
                 <h3 className="font-semibold font-headline text-lg border-b pb-2">Customer Details</h3>
                  <Form {...form}>
                     <form id="order-form" onSubmit={form.handleSubmit(onOrderSubmit)} className="space-y-4">

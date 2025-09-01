@@ -28,9 +28,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
-  DialogClose,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -45,6 +43,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
 import type { MenuItem } from "@/lib/data";
+import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   id: z.string().optional(),
@@ -65,6 +64,7 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
   const [items, setItems] = useState<MenuItem[]>(initialItems);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const { toast } = useToast();
 
   const form = useForm<MenuFormValues>({
     resolver: zodResolver(formSchema),
@@ -73,7 +73,7 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
       category: "",
       price: 0,
       stock: 0,
-      discountPercentage: undefined,
+      discountPercentage: 0,
     },
   });
 
@@ -97,10 +97,14 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
 
     if (editingItem) {
       setItems(items.map((item) => (item.id === editingItem.id ? newMenuItem : item)));
+      toast({ title: "Success", description: "Menu item updated." });
     } else {
       setItems([...items, newMenuItem]);
+      toast({ title: "Success", description: "New menu item added." });
     }
-
+    
+    // Here you would typically also make an API call to save the data
+    
     handleCloseForm();
   };
 
@@ -113,7 +117,7 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
         category: item.category,
         price: item.price,
         stock: item.stock,
-        discountPercentage: item.discount?.percentage || undefined,
+        discountPercentage: item.discount?.percentage || 0,
         discountDates: {
           from: item.discount?.startDate,
           to: item.discount?.endDate
@@ -125,7 +129,7 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
         category: "",
         price: 0,
         stock: 0,
-        discountPercentage: undefined,
+        discountPercentage: 0,
         discountDates: { from: undefined, to: undefined }
       });
     }
@@ -141,6 +145,8 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
 
   const handleDeleteItem = (id: string) => {
     setItems(items.filter((item) => item.id !== id));
+    toast({ title: "Success", description: "Menu item deleted." });
+     // Here you would typically also make an API call to delete the data
   };
   
   return (

@@ -6,23 +6,37 @@ import { Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { authenticateUser } from "@/lib/auth";
 
 type Role = "admin" | "waitstaff" | "cashier";
 
 export default function LoginPage() {
   const [role, setRole] = useState<Role | "">("");
+  const [password, setPassword] = useState("");
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
+  const { toast } = useToast();
 
   useEffect(() => {
     setIsMounted(true);
+    localStorage.removeItem("userRole");
   }, []);
 
   const handleLogin = () => {
-    if (role) {
-      localStorage.setItem("userRole", role);
-      router.push(`/${role}`);
+    if (role && password) {
+      if (authenticateUser(role, password)) {
+        localStorage.setItem("userRole", role);
+        router.push(`/${role}`);
+      } else {
+        toast({
+          title: "Login Failed",
+          description: "Invalid role or password.",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -54,9 +68,19 @@ export default function LoginPage() {
               </SelectContent>
             </Select>
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="password">Password</Label>
+            <Input 
+              id="password" 
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyUp={(e) => e.key === 'Enter' && handleLogin()}
+             />
+          </div>
         </CardContent>
         <CardFooter>
-          <Button className="w-full" onClick={handleLogin} disabled={!role} style={{ backgroundColor: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}>
+          <Button className="w-full" onClick={handleLogin} disabled={!role || !password}>
             Login
           </Button>
         </CardFooter>

@@ -11,6 +11,7 @@ import {
   Menu,
   Printer,
   Utensils,
+  Users,
   Warehouse,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ const navItems: Record<NonNullable<Role>, { href: string; label: string; icon: R
     { href: "/admin/menu", label: "Menu", icon: <Utensils className="w-5 h-5" /> },
     { href: "/admin/inventory", label: "Inventory", icon: <Warehouse className="w-5 h-5" /> },
     { href: "/admin/tables", label: "Tables", icon: <Armchair className="w-5 h-5" /> },
+    { href: "/admin/users", label: "Users", icon: <Users className="w-5 h-5" /> },
   ],
   waitstaff: [
     { href: "/waitstaff", label: "Orders", icon: <ClipboardList className="w-5 h-5" /> },
@@ -48,15 +50,20 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
       router.replace("/");
     } else {
       setUserRole(role);
-      const allowedPaths = navItems[role].map((item) => item.href);
+      
+      const baseRolePath = `/${role}`;
+      let allowedPaths = navItems[role].map((item) => item.href);
+      allowedPaths.push(baseRolePath);
+      // Special case for root paths
       if (role === 'admin' && pathname === '/admin') allowedPaths.push('/admin');
       if (role === 'waitstaff' && pathname === '/waitstaff') allowedPaths.push('/waitstaff');
       if (role === 'cashier' && pathname === '/cashier') allowedPaths.push('/cashier', '/cashier/billing');
 
-      const isAllowed = pathname === `/${role}` || allowedPaths.some(p => pathname.startsWith(p) && (p !== `/${role}` || pathname === p));
+
+      const isAllowed = allowedPaths.some(p => pathname.startsWith(p));
       
       if (!isAllowed) {
-         router.replace(`/${role}`);
+         router.replace(baseRolePath);
       }
     }
   }, [router, pathname]);

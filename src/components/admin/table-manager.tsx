@@ -26,7 +26,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
@@ -38,7 +37,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { tables as initialTables } from "@/lib/data";
+import { useToast } from "@/hooks/use-toast";
 
 type TableData = {
   id: string;
@@ -52,10 +51,11 @@ const formSchema = z.object({
 
 type TableFormValues = z.infer<typeof formSchema>;
 
-export default function TableManager() {
+export default function TableManager({ initialTables }: { initialTables: TableData[] }) {
   const [tables, setTables] = useState<TableData[]>(initialTables);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTable, setEditingTable] = useState<TableData | null>(null);
+  const { toast } = useToast();
 
   const form = useForm<TableFormValues>({
     resolver: zodResolver(formSchema),
@@ -66,15 +66,19 @@ export default function TableManager() {
 
   const onSubmit = (data: TableFormValues) => {
     const newTable: TableData = {
-      id: data.id || new Date().toISOString(),
+      id: data.id || `table-${new Date().getTime()}`,
       name: data.name,
     };
 
     if (editingTable) {
       setTables(tables.map((table) => (table.id === editingTable.id ? newTable : table)));
+      toast({ title: "Success", description: "Table updated." });
     } else {
       setTables([...tables, newTable]);
+      toast({ title: "Success", description: "New table added." });
     }
+    
+    // In a real application, you would make an API call here to persist the changes.
 
     handleCloseForm();
   };
@@ -102,6 +106,8 @@ export default function TableManager() {
 
   const handleDeleteTable = (id: string) => {
     setTables(tables.filter((table) => table.id !== id));
+    toast({ title: "Success", description: "Table deleted." });
+    // In a real application, you would make an API call here to persist the changes.
   };
   
   return (
@@ -116,7 +122,6 @@ export default function TableManager() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>ID</TableHead>
               <TableHead>Name</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -124,7 +129,6 @@ export default function TableManager() {
           <TableBody>
             {tables.map((table) => (
               <TableRow key={table.id}>
-                <TableCell className="font-medium">{table.id}</TableCell>
                 <TableCell>{table.name}</TableCell>
                 <TableCell className="text-right">
                     <Button variant="ghost" size="icon" onClick={() => handleOpenForm(table)}>
