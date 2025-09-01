@@ -111,7 +111,7 @@ const initialMenuItems: MenuItem[] = [
 
 const initialOrders: Order[] = [
   {
-    id: "ORD001",
+    id: "ORD-1",
     table: "Table 5",
     pax: 2,
     customer: { name: "John Doe", phone: "555-1234", type: "repeat", location: "City Center" },
@@ -127,7 +127,7 @@ const initialOrders: Order[] = [
     createdAt: new Date(new Date().setHours(12, 30)),
   },
   {
-    id: "ORD002",
+    id: "ORD-2",
     table: "Table 2",
     pax: 2,
     customer: { name: "Jane Smith", phone: "555-5678", type: "new", location: "Suburbs" },
@@ -140,7 +140,7 @@ const initialOrders: Order[] = [
     createdAt: new Date(new Date().setHours(13, 15)),
   },
   {
-    id: "ORD003",
+    id: "ORD-3",
     table: "Takeaway 1",
     pax: 1,
     customer: { name: "Peter Jones", phone: "555-9999", type: "repeat", location: "Downtown" },
@@ -187,6 +187,7 @@ class DataManager {
     public dailyReports: DailyReportData[];
     public purchaseRequests: PurchaseRequest[];
     public userManager: UserManager;
+    public orderCounter: number;
 
     private constructor() {
         this.userManager = new UserManager();
@@ -237,6 +238,7 @@ class DataManager {
         this.inventoryLogs = [];
         this.dailyReports = [];
         this.purchaseRequests = [];
+        this.orderCounter = this.orders.length + 1; // Initialize based on existing orders
     }
 
     public static getInstance(): DataManager {
@@ -257,6 +259,7 @@ class DataManager {
     public resetDailyData() {
         // Reset orders to a clean state, removing all transactions
         this.orders = [];
+        this.orderCounter = 1; // Reset order counter
         this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
              if (key === 'startDate' || key === 'endDate' || key === 'createdAt') {
                 return new Date(value);

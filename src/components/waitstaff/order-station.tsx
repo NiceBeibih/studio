@@ -250,7 +250,7 @@ export default function OrderStation() {
         toast({ title: "Success", description: "Order updated successfully." });
     } else {
         const newOrder: Order = {
-            id: `ORD${Date.now()}`,
+            id: `ORD-${dataManager.orderCounter}`,
             table: data.table,
             pax: data.pax,
             customer: {
@@ -269,6 +269,7 @@ export default function OrderStation() {
             notes: data.notes,
         };
         dataManager.orders.push(newOrder);
+        dataManager.orderCounter++;
         toast({ title: "Success", description: "New order created." });
     }
     
@@ -282,7 +283,7 @@ export default function OrderStation() {
     const mergedTables = data.tables.slice(1);
 
     const newReservation: Order = {
-        id: `RES${Date.now()}`,
+        id: `RES-${dataManager.orderCounter}`,
         table: mainTable,
         pax: data.pax,
         customer: { name: data.customerName },
@@ -298,6 +299,7 @@ export default function OrderStation() {
         mergedWith: mergedTables.length > 0 ? mergedTables : undefined,
     };
     dataManager.orders.push(newReservation);
+    dataManager.orderCounter++;
     toast({ title: "Success", description: `Table(s) ${data.tables.join(', ')} reserved for ${data.customerName}.` });
     
     refreshStateFromDataManager();
@@ -830,6 +832,7 @@ let setCurrentOrderItems: React.Dispatch<React.SetStateAction<OrderItem[]>> = ()
     
 
     
+
 
 
 
