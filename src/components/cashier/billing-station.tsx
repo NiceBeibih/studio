@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -12,7 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Label } from '../ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Banknote, CreditCard, Landmark, Smartphone, Pencil } from 'lucide-react';
+import { Banknote, CreditCard, Landmark, Smartphone, Pencil, Printer } from 'lucide-react';
 import OrderFormDialog from '../shared/order-form-dialog';
 
 const paymentMethodOptions: { value: PaymentMethod; label: string; icon: React.ReactNode }[] = [
@@ -23,7 +24,7 @@ const paymentMethodOptions: { value: PaymentMethod; label: string; icon: React.R
     { value: 'bank-transfer', label: 'Transfer Bank', icon: <Landmark className="w-5 h-5 mr-2" /> },
 ];
 
-const PrintBill = ({ order }: { order: Order }) => (
+const PrintBill = ({ order, paymentMethod }: { order: Order, paymentMethod?: PaymentMethod }) => (
     <div className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
             <h1 className="text-2xl font-bold">IjoPOS</h1>
@@ -76,6 +77,11 @@ const PrintBill = ({ order }: { order: Order }) => (
                 <p>Rp{order.total.toLocaleString('id-ID')}</p>
             </div>
         </div>
+        {paymentMethod && (
+             <div className="mt-4 border-t pt-2">
+                <p><strong>Metode Pembayaran:</strong> {paymentMethodOptions.find(p => p.value === paymentMethod)?.label}</p>
+            </div>
+        )}
         <div className="text-center mt-8 text-xs">
             <p>Silakan datang kembali!</p>
         </div>
@@ -131,8 +137,19 @@ export default function BillingStation() {
         setOrderToEdit(selectedOrder);
         setIsOrderFormOpen(true);
     };
+    
+    const closeAndToast = (order: Order) => {
+      refreshState();
+      setSelectedOrder(null);
+      setIsPaymentDialogOpen(false);
+      setSelectedPaymentMethod(null);
+      toast({
+          title: "Pembayaran Berhasil",
+          description: `Tagihan untuk meja ${order.table} telah ditutup.`,
+      });
+    }
 
-    const handleCloseBill = () => {
+    const handleCloseBill = (printAfter = false) => {
         if (!selectedOrder || !selectedPaymentMethod) {
             toast({
                 title: "Error",
@@ -141,15 +158,33 @@ export default function BillingStation() {
             });
             return;
         }
-        dataManager.orders = dataManager.orders.map(o => o.id === selectedOrder.id ? { ...o, status: 'closed', paymentMethod: selectedPaymentMethod } : o)
-        refreshState();
-        setSelectedOrder(null);
-        setIsPaymentDialogOpen(false);
-        setSelectedPaymentMethod(null);
-        toast({
-            title: "Pembayaran Berhasil",
-            description: `Tagihan untuk meja ${selectedOrder.table} telah ditutup.`,
-        });
+
+        const orderToClose = selectedOrder;
+        dataManager.orders = dataManager.orders.map(o => o.id === orderToClose.id ? { ...o, status: 'closed', paymentMethod: selectedPaymentMethod } : o)
+        
+        if (printAfter) {
+          // A little delay to ensure the state is updated for the print content
+          setTimeout(() => {
+            const updatedOrder = dataManager.orders.find(o => o.id === orderToClose.id);
+            if (updatedOrder) {
+                // Temporarily set the order to be printed in the billRef
+                // This is a bit of a hack, but necessary with how react-to-print works
+                const tempSelectedOrder = selectedOrder;
+                const tempPaymentMethod = selectedPaymentMethod;
+                setSelectedOrder(updatedOrder);
+                setSelectedPaymentMethod(tempPaymentMethod);
+
+                handlePrint();
+
+                // Restore state after printing
+                setSelectedOrder(tempSelectedOrder);
+                setSelectedPaymentMethod(null);
+            }
+            closeAndToast(orderToClose);
+          }, 100);
+        } else {
+            closeAndToast(orderToClose);
+        }
     };
 
     const openOrders = orders.filter(o => o.status === 'open');
@@ -190,7 +225,7 @@ export default function BillingStation() {
                             </DialogHeader>
                             <div className="max-h-[60vh] overflow-y-auto p-1">
                                 <div ref={billRef}>
-                                    <PrintBill order={selectedOrder} />
+                                    <PrintBill order={selectedOrder} paymentMethod={selectedPaymentMethod ?? undefined} />
                                 </div>
                             </div>
                             <DialogFooter className="justify-between">
@@ -229,9 +264,14 @@ export default function BillingStation() {
                     </RadioGroup>
                     <DialogFooter>
                         <Button variant="ghost" onClick={() => setIsPaymentDialogOpen(false)}>Batal</Button>
-                        <Button onClick={handleCloseBill} disabled={!selectedPaymentMethod}>
-                            Konfirmasi Pembayaran
-                        </Button>
+                        <div className="flex gap-2">
+                            <Button onClick={() => handleCloseBill(false)} disabled={!selectedPaymentMethod}>
+                                Konfirmasi Pembayaran
+                            </Button>
+                            <Button onClick={() => handleCloseBill(true)} disabled={!selectedPaymentMethod}>
+                                <Printer className="mr-2 h-4 w-4" /> Cetak & Konfirmasi
+                            </Button>
+                        </div>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
