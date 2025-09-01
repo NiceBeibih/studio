@@ -264,7 +264,7 @@ export default function MenuManager() {
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
+                        <PopoverContent className="w-full p-0" align="start">
                           <Calendar
                             initialFocus
                             mode="range"
@@ -292,4 +292,3 @@ export default function MenuManager() {
     </Card>
   );
 }
-
