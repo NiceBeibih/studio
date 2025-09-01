@@ -25,7 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock } from "lucide-react";
+import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, List, ShoppingCart } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -35,6 +35,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 
 const orderFormSchema = z.object({
   table: z.string().min(1),
@@ -321,7 +323,7 @@ export default function OrderStation() {
                   <ScrollArea className="h-40 rounded-md border p-2">
                     <div className="space-y-2">
                      {tables
-                        .filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed') && t.name !== mergeDestTable)
+                        .filter(t => !orders.some(o => (o.table === t.name || (o.mergedWith && o.mergedWith.includes(t.name))) && o.status !== 'closed') && t.name !== mergeDestTable)
                         .map(t => (
                             <div key={t.id} className="flex items-center space-x-2">
                                 <Checkbox 
@@ -352,7 +354,7 @@ export default function OrderStation() {
         </Dialog>
         <Dialog open={isReservationFormOpen} onOpenChange={setIsReservationFormOpen}>
             <DialogTrigger asChild>
-                <Button onClick={openReservationForm}>
+                <Button>
                     <CalendarClock className="mr-2 h-4 w-4"/> Buat Reservasi
                 </Button>
             </DialogTrigger>
@@ -368,7 +370,7 @@ export default function OrderStation() {
                                 <FormLabel>Pilih Meja</FormLabel>
                                 <ScrollArea className="h-40 rounded-md border p-2">
                                     {tables
-                                        .filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed'))
+                                        .filter(t => !orders.some(o => (o.table === t.name || (o.mergedWith && o.mergedWith.includes(t.name))) && o.status !== 'closed'))
                                         .map(t => (
                                         <div key={t.id} className="flex items-center space-x-2 my-2">
                                             <Checkbox
@@ -479,20 +481,20 @@ export default function OrderStation() {
                 </Dialog>
             )}
           </DialogHeader>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 overflow-hidden flex-1">
-            <ScrollArea className="h-full">
-            <div className="flex flex-col space-y-4 pr-4">
+          <div className="grid md:grid-cols-2 gap-8 overflow-y-auto flex-1">
+            {/* Customer Details Form */}
+            <ScrollArea className="pr-4">
                 <h3 className="font-semibold font-headline text-lg border-b pb-2">Detail Pelanggan</h3>
                  <Form {...orderForm}>
-                    <form id="order-form" onSubmit={orderForm.handleSubmit(onOrderSubmit)} className="space-y-4">
+                    <form id="order-form" onSubmit={orderForm.handleSubmit(onOrderSubmit)} className="space-y-4 mt-4">
                         <FormField control={orderForm.control} name="customerName" render={({ field }) => (
                             <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
                         )}/>
                         <FormField control={orderForm.control} name="customerPhone" render={({ field }) => (
-                            <FormItem><FormLabel>Nomor Telepon</FormLabel><FormControl><Input {...field} placeholder="Wajib untuk pelanggan baru" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Nomor Telepon</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Wajib untuk pelanggan baru" /></FormControl><FormMessage /></FormItem>
                         )}/>
                         <FormField control={orderForm.control} name="customerLocation" render={({ field }) => (
-                            <FormItem><FormLabel>Lokasi (Kota/Area)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Lokasi (Kota/Area)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                         )}/>
                         <FormField control={orderForm.control} name="customerType" render={({ field }) => (
                             <FormItem><FormLabel>Tipe Pelanggan</FormLabel>
@@ -503,62 +505,53 @@ export default function OrderStation() {
                             <FormMessage /></FormItem>
                         )}/>
                          <FormField control={orderForm.control} name="notes" render={({ field }) => (
-                            <FormItem><FormLabel>Catatan Pesanan (Opsional)</FormLabel><FormControl><Textarea {...field} placeholder="Cth: Alergi kacang, ekstra pedas" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Catatan Pesanan (Opsional)</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} placeholder="Cth: Alergi kacang, ekstra pedas" /></FormControl><FormMessage /></FormItem>
                         )}/>
                     </form>
                 </Form>
-                 <div className="pt-4 border-t">
-                    <h3 className="font-semibold font-headline text-lg">Ringkasan Pesanan</h3>
-                     {editingOrder?.notes && (
-                        <div className="text-sm text-muted-foreground p-2 bg-secondary rounded-md my-2">
-                           <strong>Catatan Reservasi:</strong> {editingOrder.notes}
-                        </div>
-                    )}
-                    <ScrollArea className="h-24 md:h-32">
-                      <div className="space-y-2 mt-2 pr-2">
-                        {currentOrderItems.map(item => {
-                            const menuItem = menuItemsData.find(m => m.id === item.menuItemId);
-                            return (
-                                <div key={item.menuItemId} className="flex justify-between items-center text-sm">
-                                    <span>{menuItem?.name} x {item.quantity}</span>
-                                    <div className="flex items-center gap-2">
-                                      <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
-                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.menuItemId)}><Trash className="h-3 w-3 text-destructive" /></Button>
-                                    </div>
-                                </div>
-                            )
-                        })}
-                        {currentOrderItems.length === 0 && <p className="text-sm text-muted-foreground">Belum ada item yang ditambahkan.</p>}
-                      </div>
-                    </ScrollArea>
-                     <div className="font-bold text-lg mt-4 flex justify-between border-t pt-2">
-                        <span>Total:</span>
-                        <span>Rp{calculateTotal().toLocaleString('id-ID')}</span>
-                    </div>
-                 </div>
-            </div>
             </ScrollArea>
+            
+            {/* Menu and Order Summary Section */}
             <div className="flex flex-col">
-              <h3 className="font-semibold font-headline text-lg border-b pb-2">Menu</h3>
-              <ScrollArea className="flex-1 mt-2">
-                 {menuItemsData.map(item => (
-                     <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
-                         <div>
-                             <p className="font-medium">{item.name}</p>
-                             <p className="text-sm text-muted-foreground">Rp{item.price.toLocaleString('id-ID')}</p>
-                         </div>
-                         <div className="flex items-center gap-2">
-                            {item.availability === 'sold-out' ? (
-                              <Badge variant="destructive">Habis</Badge>
-                            ) : (
-                              <Button size="sm" variant="outline" onClick={() => handleAddItem(item.id)}>
-                                  <PlusCircle className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">Tambah</span>
-                              </Button>
-                            )}
-                         </div>
-                     </div>
-                 ))}
-                </ScrollArea>
+                {/* Desktop View: Menu and Summary side-by-side (implicitly handled by grid) */}
+                {/* Mobile View: Tabs */}
+                <Tabs defaultValue="menu" className="flex flex-col flex-1 overflow-hidden md:hidden">
+                    <TabsList className="w-full">
+                        <TabsTrigger value="menu" className="flex-1"><List className="mr-2"/>Menu</TabsTrigger>
+                        <TabsTrigger value="summary" className="flex-1"><ShoppingCart className="mr-2"/>Pesanan ({currentOrderItems.length})</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="menu" className="flex-1 overflow-y-auto mt-2">
+                      <MenuItemsList menuItems={menuItemsData} onAddItem={handleAddItem} />
+                    </TabsContent>
+                    <TabsContent value="summary" className="flex-1 flex flex-col overflow-y-auto mt-2">
+                       <OrderSummary 
+                         editingOrder={editingOrder} 
+                         orderItems={currentOrderItems} 
+                         menuItems={menuItemsData}
+                         onRemoveItem={handleRemoveItem}
+                         total={calculateTotal()}
+                       />
+                    </TabsContent>
+                </Tabs>
+                
+                {/* Desktop View */}
+                <div className="hidden md:flex flex-col flex-1 overflow-hidden space-y-4">
+                  <div className="border-b pb-2">
+                    <h3 className="font-semibold font-headline text-lg">Menu</h3>
+                  </div>
+                  <ScrollArea className="flex-1">
+                    <MenuItemsList menuItems={menuItemsData} onAddItem={handleAddItem} />
+                  </ScrollArea>
+                  <div className="pt-4 border-t">
+                     <OrderSummary 
+                         editingOrder={editingOrder} 
+                         orderItems={currentOrderItems} 
+                         menuItems={menuItemsData}
+                         onRemoveItem={handleRemoveItem}
+                         total={calculateTotal()}
+                       />
+                  </div>
+                </div>
             </div>
           </div>
           <DialogFooter>
@@ -570,5 +563,69 @@ export default function OrderStation() {
     </>
   );
 }
+
+
+// Extracted Menu List Component
+const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddItem: (id: string) => void}) => (
+  <div className="pr-2">
+    {menuItems.map(item => (
+         <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
+             <div>
+                 <p className="font-medium">{item.name}</p>
+                 <p className="text-sm text-muted-foreground">Rp{item.price.toLocaleString('id-ID')}</p>
+             </div>
+             <div className="flex items-center gap-2">
+                {item.availability === 'sold-out' ? (
+                  <Badge variant="destructive">Habis</Badge>
+                ) : (
+                  <Button size="sm" variant="outline" onClick={() => onAddItem(item.id)}>
+                      <PlusCircle className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">Tambah</span>
+                  </Button>
+                )}
+             </div>
+         </div>
+     ))}
+  </div>
+);
+
+// Extracted Order Summary Component
+const OrderSummary = ({ editingOrder, orderItems, menuItems, onRemoveItem, total }: {
+  editingOrder: Order | null,
+  orderItems: OrderItem[],
+  menuItems: MenuItem[],
+  onRemoveItem: (id: string) => void,
+  total: number
+}) => (
+  <div className="flex-1 flex flex-col pr-2">
+    <h3 className="font-semibold font-headline text-lg">Ringkasan Pesanan</h3>
+      {editingOrder?.notes && (
+      <div className="text-sm text-muted-foreground p-2 bg-secondary rounded-md my-2">
+          <strong>Catatan Reservasi:</strong> {editingOrder.notes}
+      </div>
+    )}
+    <ScrollArea className="flex-1">
+      <div className="space-y-2 mt-2">
+        {orderItems.map(item => {
+            const menuItem = menuItems.find(m => m.id === item.menuItemId);
+            return (
+                <div key={item.menuItemId} className="flex justify-between items-center text-sm">
+                    <span>{menuItem?.name} x {item.quantity}</span>
+                    <div className="flex items-center gap-2">
+                      <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveItem(item.menuItemId)}><Trash className="h-3 w-3 text-destructive" /></Button>
+                    </div>
+                </div>
+            )
+        })}
+        {orderItems.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Belum ada item.</p>}
+      </div>
+    </ScrollArea>
+      <div className="font-bold text-lg mt-4 flex justify-between border-t pt-2">
+        <span>Total:</span>
+        <span>Rp{total.toLocaleString('id-ID')}</span>
+    </div>
+  </div>
+);
+    
 
     
