@@ -107,7 +107,7 @@ export default function MenuManager() {
     let newMenuItem: MenuItem;
     const id = data.id || `item-${Date.now()}`;
     const availability = editingItem ? editingItem.availability : "available";
-    const hasDiscount = data.discountPercentage && data.discountPercentage > 0 && data.discountStartDate && data.discountEndDate;
+    const hasDiscount = data.discountPercentage && parseFloat(String(data.discountPercentage).replace('%', '')) > 0 && data.discountStartDate && data.discountEndDate;
     const discountPayload = hasDiscount
           ? {
               discount: {
@@ -165,9 +165,9 @@ export default function MenuManager() {
         name: item.name,
         category: item.category,
         itemType: item.itemType,
-        discountPercentage: item.discount?.percentage ?? '',
+        discountPercentage: item.discount?.percentage ? String(item.discount.percentage) : '',
         discountStartDate: item.discount?.startDate ? format(item.discount.startDate, 'yyyy-MM-dd') : "",
-        discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-MM-dd') : "",
+        discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-M-dd') : "",
       };
       if (item.itemType === 'steak') {
         form.reset({
@@ -177,14 +177,14 @@ export default function MenuManager() {
           sideDishCount: item.sideDishCount,
           price: item.pricingMethod === 'per_item' ? formatNumber(item.price) : "0",
           pricePerKg: item.pricingMethod === 'per_kg' ? formatNumber(item.pricePerKg) : "0",
-          stock: 0, // Reset stock for steak
+          stock: 0,
         });
       } else {
         form.reset({
           ...baseValues,
           price: formatNumber(item.price),
           stock: item.stock,
-          variant: undefined, // Reset steak fields
+          variant: undefined, 
           pricingMethod: undefined,
           sideDishCount: 2,
           pricePerKg: "0",
