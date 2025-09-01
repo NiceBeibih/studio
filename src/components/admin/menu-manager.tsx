@@ -363,10 +363,10 @@ export default function MenuManager() {
 
                     <div className="space-y-4 pt-4 border-t">
                           <h4 className="font-medium">Discount (Optional)</h4>
-                          <FormField control={form.control} name="discountPercentage" render={({ field }) => (
-                              <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} placeholder="e.g., 10" /></FormControl><FormMessage /></FormItem>
-                          )} />
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              <FormField control={form.control} name="discountPercentage" render={({ field }) => (
+                                  <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} placeholder="e.g., 10" /></FormControl><FormMessage /></FormItem>
+                              )} />
                               <FormField control={form.control} name="discountStartDate" render={({ field }) => (
                                   <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                               )} />
@@ -389,4 +389,5 @@ export default function MenuManager() {
     </Card>
   );
 }
+
 
