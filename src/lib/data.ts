@@ -1,4 +1,5 @@
 
+
 import type { User } from './auth';
 
 export type MenuItemAvailability = "available" | "sold-out";
@@ -102,6 +103,8 @@ export type DailyReportData = {
     totalTransactions: number;
     totalPax: number;
     totalDiscount: number;
+    totalNewCustomers: number;
+    totalRepeatCustomers: number;
     averageOrderValue: number;
     closedOrders: Order[];
 }
@@ -256,5 +259,3 @@ export const customerData = [
   { month: "May", new: 0, repeat: 0 },
   { month: "June", new: 0, repeat: 0 },
 ];
-
-    

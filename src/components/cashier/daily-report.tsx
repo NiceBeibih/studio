@@ -33,6 +33,8 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
             <div><strong>Total Transactions:</strong> {report.totalTransactions}</div>
             <div><strong>Total Pax:</strong> {report.totalPax}</div>
             <div><strong>Total Discounts:</strong> Rp{report.totalDiscount.toLocaleString('id-ID')}</div>
+            <div><strong>New Customers:</strong> {report.totalNewCustomers}</div>
+            <div><strong>Repeat Customers:</strong> {report.totalRepeatCustomers}</div>
         </div>
 
         <Separator className="my-4 bg-gray-300" />
@@ -87,6 +89,8 @@ export default function DailyReport() {
     const totalTransactions = closedOrders.length;
     const totalPax = useMemo(() => closedOrders.reduce((acc, order) => acc + order.pax, 0), [closedOrders]);
     const totalDiscount = useMemo(() => closedOrders.reduce((acc, order) => acc + order.totalDiscount, 0), [closedOrders]);
+    const totalNewCustomers = useMemo(() => closedOrders.filter(o => o.customer.type === 'new').length, [closedOrders]);
+    const totalRepeatCustomers = useMemo(() => closedOrders.filter(o => o.customer.type === 'repeat').length, [closedOrders]);
     const averageOrderValue = totalTransactions > 0 ? totalRevenue / totalTransactions : 0;
 
     const salesByHour = useMemo(() => {
@@ -110,10 +114,12 @@ export default function DailyReport() {
             totalTransactions,
             totalPax,
             totalDiscount,
+            totalNewCustomers,
+            totalRepeatCustomers,
             averageOrderValue,
             closedOrders
         };
-    }, [isCloseStoreDialogOpen, totalRevenue, totalTransactions, totalPax, totalDiscount, averageOrderValue, closedOrders]);
+    }, [isCloseStoreDialogOpen, totalRevenue, totalTransactions, totalPax, totalDiscount, totalNewCustomers, totalRepeatCustomers, averageOrderValue, closedOrders]);
 
 
     const handlePrint = useReactToPrint({
@@ -227,7 +233,7 @@ export default function DailyReport() {
                 </CardHeader>
             </Card>
 
-            <div className="grid gap-4 md:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
                 <Card>
                     <CardHeader><CardTitle>Total Pendapatan</CardTitle></CardHeader>
                     <CardContent><p className="text-3xl font-bold">Rp{totalRevenue.toLocaleString('id-ID')}</p></CardContent>
@@ -241,7 +247,15 @@ export default function DailyReport() {
                     <CardContent><p className="text-3xl font-bold">{totalPax}</p></CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle>Total Diskon Diberikan</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>Pelanggan Baru</CardTitle></CardHeader>
+                    <CardContent><p className="text-3xl font-bold">{totalNewCustomers}</p></CardContent>
+                </Card>
+                <Card>
+                    <CardHeader><CardTitle>Pelanggan Berulang</CardTitle></CardHeader>
+                    <CardContent><p className="text-3xl font-bold">{totalRepeatCustomers}</p></CardContent>
+                </Card>
+                <Card>
+                    <CardHeader><CardTitle>Total Diskon</CardTitle></CardHeader>
                     <CardContent><p className="text-3xl font-bold">Rp{totalDiscount.toLocaleString('id-ID')}</p></CardContent>
                 </Card>
             </div>

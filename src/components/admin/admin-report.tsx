@@ -27,6 +27,9 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
             <div><strong>Total Revenue:</strong> Rp{report.totalRevenue.toLocaleString('id-ID')}</div>
             <div><strong>Total Transactions:</strong> {report.totalTransactions}</div>
             <div><strong>Avg. Order Value:</strong> Rp{report.averageOrderValue.toLocaleString('id-ID')}</div>
+            <div><strong>Total Pax:</strong> {report.totalPax}</div>
+            <div><strong>New Customers:</strong> {report.totalNewCustomers}</div>
+            <div><strong>Repeat Customers:</strong> {report.totalRepeatCustomers}</div>
         </div>
 
         <Separator className="my-4 bg-gray-300" />
@@ -132,7 +135,7 @@ export default function AdminReport() {
                         </div>
                     </CardHeader>
                     <CardContent>
-                        <div className="grid gap-4 md:grid-cols-3 mb-6">
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
                             <Card>
                                 <CardHeader><CardTitle>Total Revenue</CardTitle></CardHeader>
                                 <CardContent><p className="text-2xl font-bold">Rp{selectedReport.totalRevenue.toLocaleString('id-ID')}</p></CardContent>
@@ -142,8 +145,12 @@ export default function AdminReport() {
                                 <CardContent><p className="text-2xl font-bold">{selectedReport.totalTransactions}</p></CardContent>
                             </Card>
                             <Card>
-                                <CardHeader><CardTitle>Avg. Order Value</CardTitle></CardHeader>
-                                <CardContent><p className="text-2xl font-bold">Rp{selectedReport.averageOrderValue.toLocaleString('id-ID')}</p></CardContent>
+                                <CardHeader><CardTitle>Total New Customers</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold">{selectedReport.totalNewCustomers}</p></CardContent>
+                            </Card>
+                            <Card>
+                                <CardHeader><CardTitle>Total Repeat Customers</CardTitle></CardHeader>
+                                <CardContent><p className="text-2xl font-bold">{selectedReport.totalRepeatCustomers}</p></CardContent>
                             </Card>
                         </div>
 
