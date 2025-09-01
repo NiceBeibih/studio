@@ -3,6 +3,7 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
+  Armchair,
   BarChart3,
   ClipboardList,
   LayoutDashboard,
@@ -23,6 +24,7 @@ const navItems: Record<NonNullable<Role>, { href: string; label: string; icon: R
     { href: "/admin", label: "Dashboard", icon: <LayoutDashboard className="w-5 h-5" /> },
     { href: "/admin/menu", label: "Menu", icon: <Utensils className="w-5 h-5" /> },
     { href: "/admin/inventory", label: "Inventory", icon: <Warehouse className="w-5 h-5" /> },
+    { href: "/admin/tables", label: "Tables", icon: <Armchair className="w-5 h-5" /> },
   ],
   waitstaff: [
     { href: "/waitstaff", label: "Orders", icon: <ClipboardList className="w-5 h-5" /> },

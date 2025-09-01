@@ -21,6 +21,7 @@ export type Order = {
   id: string;
   table: string;
   customer: {
+    name: string;
     phone: string;
     type: "new" | "repeat";
     location: string;
@@ -56,7 +57,7 @@ export const orders: Order[] = [
   {
     id: "ORD001",
     table: "Table 5",
-    customer: { phone: "555-1234", type: "repeat", location: "City Center" },
+    customer: { name: "John Doe", phone: "555-1234", type: "repeat", location: "City Center" },
     items: [
       { menuItemId: "1", quantity: 1, price: 208000 },
       { menuItemId: "5", quantity: 2, price: 40000 },
@@ -68,7 +69,7 @@ export const orders: Order[] = [
   {
     id: "ORD002",
     table: "Table 2",
-    customer: { phone: "555-5678", type: "new", location: "Suburbs" },
+    customer: { name: "Jane Smith", phone: "555-5678", type: "new", location: "Suburbs" },
     items: [{ menuItemId: "3", quantity: 2, price: 240000 }],
     status: "open",
     total: 480000,
@@ -77,7 +78,7 @@ export const orders: Order[] = [
   {
     id: "ORD003",
     table: "Takeaway",
-    customer: { phone: "555-9999", type: "repeat", location: "Downtown" },
+    customer: { name: "Peter Jones", phone: "555-9999", type: "repeat", location: "Downtown" },
     items: [
         { menuItemId: '2', quantity: 1, price: 136000 },
         { menuItemId: '4', quantity: 1, price: 108000 },
@@ -95,4 +96,19 @@ export const customerData = [
   { month: "April", new: 50, repeat: 55 },
   { month: "May", new: 70, repeat: 60 },
   { month: "June", new: 65, repeat: 68 },
+];
+
+export const tables = [
+  { id: "1", name: "Table 1" },
+  { id: "2", name: "Table 2" },
+  { id: "3", name: "Table 3" },
+  { id: "4", name: "Table 4" },
+  { id: "5", name: "Table 5" },
+  { id: "6", name: "Table 6" },
+  { id: "7", name: "Table 7" },
+  { id: "8", name: "Table 8" },
+  { id: "9", name: "Table 9" },
+  { id: "10", name: "Table 10" },
+  { id: "11", name: "Table 11" },
+  { id: "12", name: "Table 12" },
 ];

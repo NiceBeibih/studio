@@ -21,68 +21,74 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { PlusCircle, Trash, Utensils } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
+import { tables as initialTables, menuItems, orders as initialOrders } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
 const orderFormSchema = z.object({
   table: z.string().min(1),
-  customerPhone: z.string().min(1, "Phone number is required."),
+  customerName: z.string().min(1, "Customer name is required."),
+  customerPhone: z.string().optional(),
   customerType: z.enum(["new", "repeat"]),
   customerLocation: z.string().min(1, "Location is required."),
+}).refine(data => data.customerType === 'new' ? !!data.customerPhone : true, {
+  message: "Phone number is required for new customers.",
+  path: ["customerPhone"],
 });
 
 type OrderFormValues = z.infer<typeof orderFormSchema>;
 
-const tableNumbers = Array.from({ length: 12 }, (_, i) => `Table ${i + 1}`);
-
-export default function OrderStation({
-  initialOrders,
-  menuItems,
-}: {
-  initialOrders: Order[];
-  menuItems: MenuItem[];
-}) {
+export default function OrderStation() {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [menuItemsData] = useState<MenuItem[]>(menuItems);
+  const [tables] = useState(initialTables);
   const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
   const [currentOrderItems, setCurrentOrderItems] = useState<OrderItem[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
 
   const form = useForm<OrderFormValues>({
     resolver: zodResolver(orderFormSchema),
     defaultValues: {
         customerType: "new",
+        customerName: "",
+        customerPhone: "",
+        customerLocation: "",
     },
   });
 
   const openOrderForTable = (table: string) => {
     const existingOrder = orders.find(o => o.table === table && o.status === 'open');
+    setSelectedTable(table);
+
     if (existingOrder) {
-        // For simplicity, we just view it. A real app would allow editing.
-        alert(`Table ${table} already has an open order.`)
+        setEditingOrder(existingOrder);
+        form.reset({
+            table: existingOrder.table,
+            customerName: existingOrder.customer.name,
+            customerPhone: existingOrder.customer.phone,
+            customerLocation: existingOrder.customer.location,
+            customerType: existingOrder.customer.type,
+        });
+        setCurrentOrderItems(existingOrder.items);
     } else {
-        setSelectedTable(table);
+        setEditingOrder(null);
         form.reset({
             table: table,
+            customerName: "",
             customerPhone: "",
             customerLocation: "",
             customerType: "new"
         });
         setCurrentOrderItems([]);
-        setIsOrderFormOpen(true);
     }
+    setIsOrderFormOpen(true);
   };
 
   const handleAddItem = (menuItemId: string) => {
-    const item = menuItems.find(m => m.id === menuItemId);
+    const item = menuItemsData.find(m => m.id === menuItemId);
     if (!item) return;
 
     setCurrentOrderItems(prev => {
@@ -108,33 +114,52 @@ export default function OrderStation({
         return;
     }
 
-    const newOrder: Order = {
-        id: `ORD${Date.now()}`,
-        table: data.table,
-        customer: {
-            phone: data.customerPhone,
-            type: data.customerType,
-            location: data.customerLocation
-        },
-        items: currentOrderItems,
-        status: 'open',
-        total: calculateTotal(),
-        createdAt: new Date(),
-    };
-
-    setOrders(prev => [...prev, newOrder]);
+    if (editingOrder) {
+        // Update existing order
+        const updatedOrder: Order = {
+            ...editingOrder,
+            customer: {
+                name: data.customerName,
+                phone: data.customerPhone || '',
+                type: data.customerType,
+                location: data.customerLocation
+            },
+            items: currentOrderItems,
+            total: calculateTotal(),
+        };
+        setOrders(prev => prev.map(o => o.id === editingOrder.id ? updatedOrder : o));
+    } else {
+        // Create new order
+        const newOrder: Order = {
+            id: `ORD${Date.now()}`,
+            table: data.table,
+            customer: {
+                name: data.customerName,
+                phone: data.customerPhone!,
+                type: data.customerType,
+                location: data.customerLocation
+            },
+            items: currentOrderItems,
+            status: 'open',
+            total: calculateTotal(),
+            createdAt: new Date(),
+        };
+        setOrders(prev => [...prev, newOrder]);
+    }
+    
     setIsOrderFormOpen(false);
+    setEditingOrder(null);
   };
   
   return (
     <>
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-        {tableNumbers.map((table) => {
-          const isActive = orders.some((o) => o.table === table && o.status === "open");
+        {tables.map((table) => {
+          const isActive = orders.some((o) => o.table === table.name && o.status === "open");
           return (
             <button
-              key={table}
-              onClick={() => openOrderForTable(table)}
+              key={table.id}
+              onClick={() => openOrderForTable(table.name)}
               className={cn(
                 "p-4 rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all",
                 isActive
@@ -143,7 +168,7 @@ export default function OrderStation({
               )}
             >
               <Utensils className="h-8 w-8 mb-2" />
-              <span className="font-bold font-headline text-lg">{table}</span>
+              <span className="font-bold font-headline text-lg">{table.name}</span>
             </button>
           );
         })}
@@ -152,15 +177,18 @@ export default function OrderStation({
       <Dialog open={isOrderFormOpen} onOpenChange={setIsOrderFormOpen}>
         <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
           <DialogHeader>
-            <DialogTitle className="font-headline">New Order for {selectedTable}</DialogTitle>
+            <DialogTitle className="font-headline">{editingOrder ? `Edit Order for ${selectedTable}` : `New Order for ${selectedTable}`}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 overflow-hidden flex-1">
             <div className="flex flex-col space-y-4">
                 <h3 className="font-semibold font-headline text-lg border-b pb-2">Customer Details</h3>
                  <Form {...form}>
                     <form id="order-form" onSubmit={form.handleSubmit(onOrderSubmit)} className="space-y-4">
+                        <FormField control={form.control} name="customerName" render={({ field }) => (
+                            <FormItem><FormLabel>Customer Name</FormLabel><FormControl><Input {...field} placeholder="Enter customer's name" /></FormControl><FormMessage /></FormItem>
+                        )}/>
                         <FormField control={form.control} name="customerPhone" render={({ field }) => (
-                            <FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input {...field} placeholder="Required for new customers" /></FormControl><FormMessage /></FormItem>
                         )}/>
                         <FormField control={form.control} name="customerLocation" render={({ field }) => (
                             <FormItem><FormLabel>Location (City/Area)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
@@ -179,7 +207,7 @@ export default function OrderStation({
                     <h3 className="font-semibold font-headline text-lg">Order Summary</h3>
                     <div className="space-y-2 mt-2 max-h-48 overflow-y-auto pr-2">
                        {currentOrderItems.map(item => {
-                           const menuItem = menuItems.find(m => m.id === item.menuItemId);
+                           const menuItem = menuItemsData.find(m => m.id === item.menuItemId);
                            return (
                                <div key={item.menuItemId} className="flex justify-between items-center text-sm">
                                    <span>{menuItem?.name} x {item.quantity}</span>
@@ -201,7 +229,7 @@ export default function OrderStation({
             <div className="flex flex-col">
               <h3 className="font-semibold font-headline text-lg border-b pb-2">Menu</h3>
               <div className="overflow-y-auto flex-1 mt-2 pr-1">
-                 {menuItems.map(item => (
+                 {menuItemsData.map(item => (
                      <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
                          <div>
                              <p className="font-medium">{item.name}</p>
@@ -217,7 +245,7 @@ export default function OrderStation({
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setIsOrderFormOpen(false)}>Cancel</Button>
-            <Button type="submit" form="order-form">Create Order</Button>
+            <Button type="submit" form="order-form">{editingOrder ? 'Update Order' : 'Create Order'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
