@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const orderFormSchema = z.object({
   table: z.string().min(1),
@@ -45,6 +47,9 @@ const orderFormSchema = z.object({
 }).refine(data => data.customerType === 'new' ? (data.customerPhone && data.customerPhone.length > 0) : true, {
   message: "Phone number is required for new customers.",
   path: ["customerPhone"],
+}).refine(data => data.customerType === 'repeat' ? true : (data.customerLocation && data.customerLocation.length > 0), {
+    message: "Location is required for new customers.",
+    path: ["customerLocation"],
 });
 
 const reservationFormSchema = z.object({
@@ -65,7 +70,7 @@ export default function OrderStation() {
   const [isMoveTableDialogOpen, setIsMoveTableDialogOpen] = useState(false);
   const [isMergeTableDialogOpen, setIsMergeTableDialogOpen] = useState(false);
   const [moveTargetTable, setMoveTargetTable] = useState('');
-  const [mergeSourceTable, setMergeSourceTable] = useState('');
+  const [mergeSourceTables, setMergeSourceTables] = useState<string[]>([]);
   const [mergeDestTable, setMergeDestTable] = useState('');
   const [currentOrderItems, setCurrentOrderItems] = useState<OrderItem[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
@@ -262,32 +267,45 @@ export default function OrderStation() {
       return;
     }
 
-    const isSourceTableOccupied = dataManager.orders.some(o => o.table === mergeSourceTable && o.status !== 'closed');
-    if (isSourceTableOccupied) {
-        toast({ title: "Error", description: "Source table must be empty.", variant: "destructive" });
+    if (mergeSourceTables.length === 0) {
+        toast({ title: "Error", description: "Please select at least one source table.", variant: "destructive" });
         return;
     }
 
-    if (mergeSourceTable === mergeDestTable) {
-      toast({ title: "Error", description: "Source and destination tables cannot be the same.", variant: "destructive" });
-      return;
+    for (const sourceTable of mergeSourceTables) {
+      const isSourceTableOccupied = dataManager.orders.some(o => o.table === sourceTable && o.status !== 'closed');
+      if (isSourceTableOccupied) {
+          toast({ title: "Error", description: `Source table ${sourceTable} is not empty.`, variant: "destructive" });
+          return;
+      }
+       if (sourceTable === mergeDestTable) {
+          toast({ title: "Error", description: "Source and destination tables cannot be the same.", variant: "destructive" });
+          return;
+      }
     }
 
     // Update destination order
-    destOrder.mergedWith = [...(destOrder.mergedWith || []), mergeSourceTable];
+    const existingMerged = destOrder.mergedWith || [];
+    destOrder.mergedWith = [...new Set([...existingMerged, ...mergeSourceTables])];
 
-    toast({ title: "Success", description: `Table ${mergeSourceTable} merged into ${mergeDestTable}` });
+    toast({ title: "Success", description: `Table(s) ${mergeSourceTables.join(', ')} merged into ${mergeDestTable}` });
     
     refreshStateFromDataManager();
     setIsMergeTableDialogOpen(false);
-    setMergeSourceTable('');
+    setMergeSourceTables([]);
     setMergeDestTable('');
   }
   
   return (
     <>
       <div className="flex justify-end gap-4 mb-4">
-        <Dialog open={isMergeTableDialogOpen} onOpenChange={setIsMergeTableDialogOpen}>
+        <Dialog open={isMergeTableDialogOpen} onOpenChange={(isOpen) => {
+            setIsMergeTableDialogOpen(isOpen);
+            if (!isOpen) {
+                setMergeSourceTables([]);
+                setMergeDestTable('');
+            }
+        }}>
             <DialogTrigger asChild>
                 <Button variant="outline">
                     <Merge className="mr-2 h-4 w-4"/> Gabung Meja
@@ -303,26 +321,42 @@ export default function OrderStation() {
                    <Select onValueChange={setMergeDestTable} value={mergeDestTable}>
                     <SelectTrigger id="merge-dest-table"><SelectValue placeholder="Pilih meja tujuan..." /></SelectTrigger>
                     <SelectContent>
-                      {orders.filter(o => o.status !== 'closed' && o.table !== mergeSourceTable).map(o => <SelectItem key={o.id} value={o.table}>{o.table} ({o.customer.name})</SelectItem>)}
+                      {orders.filter(o => o.status !== 'closed').map(o => <SelectItem key={o.id} value={o.table}>{o.table} ({o.customer.name})</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label htmlFor="merge-source-table">Meja Sumber (Hanya meja kosong)</Label>
-                  <Select onValueChange={setMergeSourceTable} value={mergeSourceTable}>
-                    <SelectTrigger id="merge-source-table"><SelectValue placeholder="Pilih meja sumber..." /></SelectTrigger>
-                    <SelectContent>
-                      {tables
+                  <ScrollArea className="h-40 rounded-md border p-2">
+                    <div className="space-y-2">
+                     {tables
                         .filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed')) // Only empty tables
                         .filter(t => t.name !== mergeDestTable) // Not the same as destination
-                        .map(t => <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                        .map(t => (
+                            <div key={t.id} className="flex items-center space-x-2">
+                                <Checkbox 
+                                    id={`merge-${t.id}`} 
+                                    checked={mergeSourceTables.includes(t.name)}
+                                    onCheckedChange={(checked) => {
+                                        setMergeSourceTables(prev => 
+                                            checked 
+                                                ? [...prev, t.name] 
+                                                : prev.filter(name => name !== t.name)
+                                        );
+                                    }}
+                                />
+                                <label htmlFor={`merge-${t.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                    {t.name}
+                                </label>
+                            </div>
+                        ))}
+                    </div>
+                  </ScrollArea>
                 </div>
               </div>
               <DialogFooter>
                 <Button variant="ghost" onClick={() => setIsMergeTableDialogOpen(false)}>Batal</Button>
-                <Button onClick={handleMergeTable} disabled={!mergeSourceTable || !mergeDestTable}>Gabungkan</Button>
+                <Button onClick={handleMergeTable} disabled={mergeSourceTables.length === 0 || !mergeDestTable}>Gabungkan</Button>
               </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -358,45 +392,9 @@ export default function OrderStation() {
                         )}/>
                     </form>
                 </Form>
-                 <DialogFooter className="sm:justify-between">
-                    <Dialog open={isMergeTableDialogOpen} onOpenChange={setIsMergeTableDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button variant="outline">
-                                <Merge className="mr-2 h-4 w-4"/> Gabung Meja
-                            </Button>
-                        </DialogTrigger>
-                         <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Gabung Meja untuk Reservasi</DialogTitle>
-                            </DialogHeader>
-                            <div className="py-4 space-y-4">
-                                <div>
-                                <Label htmlFor="merge-dest-table">Meja Tujuan (Meja reservasi saat ini)</Label>
-                                <Input id="merge-dest-table" value={reservationForm.watch('table')} disabled />
-                                </div>
-                                <div>
-                                <Label htmlFor="merge-source-table">Meja Sumber (Hanya meja kosong)</Label>
-                                <Select onValueChange={setMergeSourceTable} value={mergeSourceTable}>
-                                    <SelectTrigger id="merge-source-table"><SelectValue placeholder="Pilih meja sumber..." /></SelectTrigger>
-                                    <SelectContent>
-                                    {tables
-                                        .filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed'))
-                                        .filter(t => t.name !== reservationForm.watch('table'))
-                                        .map(t => <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                </div>
-                            </div>
-                            <DialogFooter>
-                                <Button variant="ghost" onClick={() => setIsMergeTableDialogOpen(false)}>Batal</Button>
-                                <Button onClick={handleMergeTable} disabled={!mergeSourceTable || !reservationForm.watch('table')}>Gabungkan</Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
-                    <div className="flex gap-2">
-                        <Button variant="ghost" type="button" onClick={() => setIsReservationFormOpen(false)}>Batal</Button>
-                        <Button type="submit" form="reservation-form">Simpan Reservasi</Button>
-                    </div>
+                 <DialogFooter>
+                    <Button type="button" variant="ghost" onClick={() => setIsReservationFormOpen(false)}>Batal</Button>
+                    <Button type="submit" form="reservation-form">Simpan Reservasi</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -502,7 +500,7 @@ export default function OrderStation() {
                             <FormMessage /></FormItem>
                         )}/>
                          <FormField control={orderForm.control} name="notes" render={({ field }) => (
-                            <FormItem><FormLabel>Catatan (Opsional)</FormLabel><FormControl><Textarea {...field} placeholder="Cth: Alergi kacang, ekstra pedas" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Catatan Pesanan (Opsional)</FormLabel><FormControl><Textarea {...field} placeholder="Cth: Alergi kacang, ekstra pedas" /></FormControl><FormMessage /></FormItem>
                         )}/>
                     </form>
                 </Form>
@@ -510,24 +508,26 @@ export default function OrderStation() {
                     <h3 className="font-semibold font-headline text-lg">Ringkasan Pesanan</h3>
                      {editingOrder?.notes && (
                         <div className="text-sm text-muted-foreground p-2 bg-secondary rounded-md my-2">
-                           <strong>Catatan:</strong> {editingOrder.notes}
+                           <strong>Catatan Reservasi:</strong> {editingOrder.notes}
                         </div>
                     )}
-                    <div className="space-y-2 mt-2 max-h-48 overflow-y-auto pr-2">
-                       {currentOrderItems.map(item => {
-                           const menuItem = menuItemsData.find(m => m.id === item.menuItemId);
-                           return (
-                               <div key={item.menuItemId} className="flex justify-between items-center text-sm">
-                                   <span>{menuItem?.name} x {item.quantity}</span>
-                                   <div className="flex items-center gap-2">
-                                     <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
-                                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.menuItemId)}><Trash className="h-3 w-3 text-destructive" /></Button>
-                                   </div>
-                               </div>
-                           )
-                       })}
-                       {currentOrderItems.length === 0 && <p className="text-sm text-muted-foreground">Belum ada item yang ditambahkan.</p>}
-                    </div>
+                    <ScrollArea className="h-32">
+                      <div className="space-y-2 mt-2 pr-2">
+                        {currentOrderItems.map(item => {
+                            const menuItem = menuItemsData.find(m => m.id === item.menuItemId);
+                            return (
+                                <div key={item.menuItemId} className="flex justify-between items-center text-sm">
+                                    <span>{menuItem?.name} x {item.quantity}</span>
+                                    <div className="flex items-center gap-2">
+                                      <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
+                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.menuItemId)}><Trash className="h-3 w-3 text-destructive" /></Button>
+                                    </div>
+                                </div>
+                            )
+                        })}
+                        {currentOrderItems.length === 0 && <p className="text-sm text-muted-foreground">Belum ada item yang ditambahkan.</p>}
+                      </div>
+                    </ScrollArea>
                      <div className="font-bold text-lg mt-4 flex justify-between border-t pt-2">
                         <span>Total:</span>
                         <span>Rp{calculateTotal().toLocaleString('id-ID')}</span>
@@ -566,3 +566,4 @@ export default function OrderStation() {
     </>
   );
 }
+
