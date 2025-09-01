@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -42,12 +42,12 @@ const orderFormSchema = z.object({
   customerName: z.string().min(1, "Customer name is required."),
   customerPhone: z.string().optional(),
   customerType: z.enum(["new", "repeat"]),
-  customerLocation: z.string().min(1, "Location is required."),
+  customerLocation: z.string().optional(),
   notes: z.string().optional(),
 }).refine(data => data.customerType === 'new' ? (data.customerPhone && data.customerPhone.length > 0) : true, {
   message: "Phone number is required for new customers.",
   path: ["customerPhone"],
-}).refine(data => data.customerType === 'repeat' ? true : (data.customerLocation && data.customerLocation.length > 0), {
+}).refine(data => data.customerType === 'new' ? (data.customerLocation && data.customerLocation.length > 0) : true, {
     message: "Location is required for new customers.",
     path: ["customerLocation"],
 });
@@ -185,7 +185,7 @@ export default function OrderStation() {
                 name: data.customerName,
                 phone: data.customerPhone || '',
                 type: data.customerType,
-                location: data.customerLocation
+                location: data.customerLocation || ''
             },
             items: currentOrderItems,
             total: calculateTotal(),
@@ -201,7 +201,7 @@ export default function OrderStation() {
                 name: data.customerName,
                 phone: data.customerPhone || '',
                 type: data.customerType,
-                location: data.customerLocation
+                location: data.customerLocation || ''
             },
             items: currentOrderItems,
             status: 'open',
@@ -273,11 +273,6 @@ export default function OrderStation() {
     }
 
     for (const sourceTable of mergeSourceTables) {
-      const isSourceTableOccupied = dataManager.orders.some(o => o.table === sourceTable && o.status !== 'closed');
-      if (isSourceTableOccupied) {
-          toast({ title: "Error", description: `Source table ${sourceTable} is not empty.`, variant: "destructive" });
-          return;
-      }
        if (sourceTable === mergeDestTable) {
           toast({ title: "Error", description: "Source and destination tables cannot be the same.", variant: "destructive" });
           return;
@@ -566,4 +561,3 @@ export default function OrderStation() {
     </>
   );
 }
-
