@@ -21,7 +21,6 @@ import { dataManager } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
-import { formatNumber, parseFormattedNumber } from "@/lib/utils";
 
 const formSchema = z.object({
   id: z.string().optional(),
@@ -45,7 +44,7 @@ const formSchema = z.object({
   sideDishCount: z.any().optional(),
 }).superRefine((data, ctx) => {
     if (data.itemType === 'standard') {
-        if (isNaN(parseFormattedNumber(String(data.price)))) {
+        if (isNaN(parseFloat(String(data.price)))) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Price must be a number.", path: ['price'] });
         }
         if (isNaN(parseInt(String(data.stock), 10))) {
@@ -59,10 +58,10 @@ const formSchema = z.object({
         if (!data.pricingMethod) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Pricing method is required.", path: ['pricingMethod'] });
         }
-        if (data.pricingMethod === 'per_item' && isNaN(parseFormattedNumber(String(data.price)))) {
+        if (data.pricingMethod === 'per_item' && isNaN(parseFloat(String(data.price)))) {
              ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Price must be a number.", path: ['price'] });
         }
-        if (data.pricingMethod === 'per_kg' && isNaN(parseFormattedNumber(String(data.pricePerKg)))) {
+        if (data.pricingMethod === 'per_kg' && isNaN(parseFloat(String(data.pricePerKg)))) {
              ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Price per kg must be a number.", path: ['pricePerKg'] });
         }
         if (isNaN(parseInt(String(data.sideDishCount), 10))) {
@@ -86,13 +85,13 @@ export default function MenuManager() {
       name: "",
       category: "",
       itemType: "standard",
-      price: "0",
+      price: 0,
       stock: 0,
       discountPercentage: "",
       discountStartDate: "",
       discountEndDate: "",
       sideDishCount: 2,
-      pricePerKg: "0",
+      pricePerKg: 0,
     },
   });
 
@@ -128,8 +127,8 @@ export default function MenuManager() {
         variant: data.variant!,
         pricingMethod: data.pricingMethod!,
         sideDishCount: parseInt(String(data.sideDishCount), 10),
-        ...(data.pricingMethod === 'per_item' && { price: parseFormattedNumber(String(data.price)) }),
-        ...(data.pricingMethod === 'per_kg' && { pricePerKg: parseFormattedNumber(String(data.pricePerKg)) }),
+        ...(data.pricingMethod === 'per_item' && { price: parseFloat(String(data.price)) }),
+        ...(data.pricingMethod === 'per_kg' && { pricePerKg: parseFloat(String(data.pricePerKg)) }),
         ...discountPayload,
       };
     } else { // Standard item
@@ -139,7 +138,7 @@ export default function MenuManager() {
         category: data.category,
         availability,
         itemType: "standard",
-        price: parseFormattedNumber(String(data.price)),
+        price: parseFloat(String(data.price)),
         stock: parseInt(String(data.stock), 10),
         ...discountPayload,
       };
@@ -175,19 +174,19 @@ export default function MenuManager() {
           variant: item.variant,
           pricingMethod: item.pricingMethod,
           sideDishCount: item.sideDishCount,
-          price: item.pricingMethod === 'per_item' ? formatNumber(item.price) : "0",
-          pricePerKg: item.pricingMethod === 'per_kg' ? formatNumber(item.pricePerKg) : "0",
+          price: item.pricingMethod === 'per_item' ? item.price : 0,
+          pricePerKg: item.pricingMethod === 'per_kg' ? item.pricePerKg : 0,
           stock: 0,
         });
       } else {
         form.reset({
           ...baseValues,
-          price: formatNumber(item.price),
+          price: item.price,
           stock: item.stock,
           variant: undefined, 
           pricingMethod: undefined,
           sideDishCount: 2,
-          pricePerKg: "0",
+          pricePerKg: 0,
         });
       }
     } else {
@@ -195,7 +194,7 @@ export default function MenuManager() {
         name: "",
         category: "",
         itemType: "standard",
-        price: "0",
+        price: 0,
         stock: 0,
         discountPercentage: "",
         discountStartDate: "",
@@ -203,7 +202,7 @@ export default function MenuManager() {
         variant: undefined,
         pricingMethod: undefined,
         sideDishCount: 2,
-        pricePerKg: "0",
+        pricePerKg: 0,
       });
     }
     setIsFormOpen(true);
@@ -253,9 +252,9 @@ export default function MenuManager() {
                   <Badge variant={item.itemType === 'steak' ? 'default' : 'secondary'}>{item.itemType}</Badge>
                 </TableCell>
                 <TableCell>
-                  {item.itemType === 'standard' && `Rp${formatNumber(item.price)}`}
-                  {item.itemType === 'steak' && item.pricingMethod === 'per_item' && `Rp${formatNumber(item.price)}`}
-                  {item.itemType === 'steak' && item.pricingMethod === 'per_kg' && `Rp${formatNumber(item.pricePerKg)}/kg`}
+                  {item.itemType === 'standard' && `Rp${item.price.toLocaleString('id-ID')}`}
+                  {item.itemType === 'steak' && item.pricingMethod === 'per_item' && `Rp${(item.price || 0).toLocaleString('id-ID')}`}
+                  {item.itemType === 'steak' && item.pricingMethod === 'per_kg' && `Rp${(item.pricePerKg || 0).toLocaleString('id-ID')}/kg`}
                 </TableCell>
                 <TableCell>
                   {item.itemType === 'standard' && `Stock: ${item.stock}`}
@@ -308,7 +307,7 @@ export default function MenuManager() {
               {itemType === 'standard' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="price" render={({ field }) => (
-                      <FormItem><FormLabel>Price</FormLabel><FormControl><Input {...field} placeholder="e.g., 50.000" onChange={e => field.onChange(formatNumber(e.target.value))} /></FormControl><FormMessage /></FormItem>
+                      <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="stock" render={({ field }) => (
                       <FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
@@ -341,12 +340,12 @@ export default function MenuManager() {
                     )} />
                     {pricingMethod === 'per_item' && (
                         <FormField control={form.control} name="price" render={({ field }) => (
-                            <FormItem><FormLabel>Price</FormLabel><FormControl><Input {...field} placeholder="e.g. 150.000" onChange={e => field.onChange(formatNumber(e.target.value))} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                     )}
                     {pricingMethod === 'per_kg' && (
                         <FormField control={form.control} name="pricePerKg" render={({ field }) => (
-                            <FormItem><FormLabel>Price per Kg</FormLabel><FormControl><Input {...field} placeholder="e.g. 800.000" onChange={e => field.onChange(formatNumber(e.target.value))} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Price per Kg</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                     )}
                 </div>

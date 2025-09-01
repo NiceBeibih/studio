@@ -30,7 +30,7 @@ import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, Minus
 import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem, SideDish } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { cn, formatNumber, parseFormattedNumber } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -145,7 +145,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
           cookingLevel: 'medium',
           sideDishes: [],
           notes: '',
-          weightKg: menuItem.pricingMethod === 'per_kg' ? "0.2" : undefined
+          weightKg: menuItem.pricingMethod === 'per_kg' ? 0.2 : undefined
       });
       setIsSteakModalOpen(true);
       return;
@@ -194,7 +194,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
     if (!selectedSteak) return;
     
     let originalPrice = 0;
-    const weightValue = parseFormattedNumber(String(data.weightKg));
+    const weightValue = parseFloat(String(data.weightKg));
 
     if (selectedSteak.pricingMethod === 'per_kg') {
       if (!weightValue || weightValue <= 0) {
@@ -378,7 +378,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
 
                     {selectedSteak?.pricingMethod === 'per_kg' && (
                         <FormField control={steakForm.control} name="weightKg" render={({ field }) => (
-                            <FormItem><FormLabel>Berat (kg)</FormLabel><FormControl><Input type="text" {...field} onChange={e => field.onChange(formatNumber(e.target.value, true))} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Berat (kg)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                         )}/>
                     )}
 
@@ -445,21 +445,23 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
 
                 if (item.itemType === 'standard') {
                     const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
-                    priceDisplay = `Rp${formatNumber(priceAfterDiscount)}`;
+                    priceDisplay = `Rp${priceAfterDiscount.toLocaleString('id-ID')}`;
                     if (discountActive) {
                         isDiscount = true;
-                        originalPriceDisplay = `Rp${formatNumber(item.price)}`;
+                        originalPriceDisplay = `Rp${item.price.toLocaleString('id-ID')}`;
                     }
                 } else if (item.itemType === 'steak') {
                     if (item.pricingMethod === 'per_item') {
-                        const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
-                        priceDisplay = `Rp${formatNumber(priceAfterDiscount)}`;
+                        const price = item.price || 0;
+                        const priceAfterDiscount = discountActive ? price * (1 - (item.discount?.percentage ?? 0) / 100) : price;
+                        priceDisplay = `Rp${priceAfterDiscount.toLocaleString('id-ID')}`;
                          if (discountActive) {
                             isDiscount = true;
-                            originalPriceDisplay = `Rp${formatNumber(item.price)}`;
+                            originalPriceDisplay = `Rp${price.toLocaleString('id-ID')}`;
                         }
                     } else {
-                        priceDisplay = `Rp${formatNumber(item.pricePerKg)}/kg`;
+                        const pricePerKg = item.pricePerKg || 0;
+                        priceDisplay = `Rp${pricePerKg.toLocaleString('id-ID')}/kg`;
                         if(discountActive) {
                              isDiscount = true;
                              // No strikethrough for per kg, just show discount badge
@@ -481,9 +483,9 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                                     {originalPriceDisplay}
                                  </p>
                                )}
-                               <p className={cn("text-sm", isDiscount ? "text-primary font-semibold" : "text-muted-foreground")}>
+                               <div className={cn("text-sm", isDiscount ? "text-primary font-semibold" : "text-muted-foreground")}>
                                     {priceDisplay}
-                               </p>
+                               </div>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -541,7 +543,7 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, on
                                   )}
                                   {item.discountAmount > 0 && (
                                     <p className="text-xs text-primary flex items-center gap-1">
-                                    <PercentCircle className="w-3 h-3"/> Diskon: Rp{formatNumber(item.discountAmount * item.quantity)}
+                                    <PercentCircle className="w-3 h-3"/> Diskon: Rp{(item.discountAmount * item.quantity).toLocaleString('id-ID')}
                                     </p>
                                   )}
                                 </div>
@@ -549,9 +551,9 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, on
                             <div className="flex items-center gap-2">
                             <div className="text-right">
                                 {item.discountAmount > 0 && (
-                                    <p className="text-xs line-through text-muted-foreground">Rp{formatNumber(item.originalPrice * item.quantity)}</p>
+                                    <p className="text-xs line-through text-muted-foreground">Rp{(item.originalPrice * item.quantity).toLocaleString('id-ID')}</p>
                                 )}
-                                <p>Rp{formatNumber(item.price * item.quantity)}</p>
+                                <p>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</p>
                             </div>
                             {!isSteak ? (
                                 <div className="flex items-center border rounded-md">
@@ -580,21 +582,21 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, on
             <div className="text-sm mt-4 space-y-1 border-t pt-2">
                 <div className="flex justify-between">
                     <span>Subtotal:</span>
-                    <span>Rp{formatNumber(subtotal)}</span>
+                    <span>Rp{subtotal.toLocaleString('id-ID')}</span>
                 </div>
                 {totalDiscount > 0 && (
                     <div className="flex justify-between text-primary">
                         <span>Total Diskon:</span>
-                        <span>- Rp{formatNumber(totalDiscount)}</span>
+                        <span>- Rp{totalDiscount.toLocaleString('id-ID')}</span>
                     </div>
                 )}
                 <div className="flex justify-between">
                     <span>Pajak (10%):</span>
-                    <span>Rp{formatNumber(tax)}</span>
+                    <span>Rp{tax.toLocaleString('id-ID')}</span>
                 </div>
                 <div className="font-bold text-lg flex justify-between">
                     <span>Total:</span>
-                    <span>Rp{formatNumber(total)}</span>
+                    <span>Rp{total.toLocaleString('id-ID')}</span>
                 </div>
             </div>
         </div>
