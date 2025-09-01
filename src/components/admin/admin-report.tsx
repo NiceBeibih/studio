@@ -23,7 +23,7 @@ const paymentMethodLabels: Record<string, string> = {
 const ReportToPrint = ({ report }: { report: DailyReportData }) => (
     <div className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
-            <h1 className="text-2xl font-bold">SwiftPOS Daily Sales Report</h1>
+            <h1 className="text-2xl font-bold">IjoPOS Daily Sales Report</h1>
             <p className="text-sm">Generated on: {new Date().toLocaleString()}</p>
         </div>
         <div className="mb-4">

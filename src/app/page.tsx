@@ -62,7 +62,7 @@ export default function LoginPage() {
           <div className="flex justify-center items-center mb-4">
             <Utensils className="h-10 w-10 text-primary" />
           </div>
-          <CardTitle className="text-3xl font-headline">SwiftPOS</CardTitle>
+          <CardTitle className="text-3xl font-headline">IjoPOS</CardTitle>
           <CardDescription>Welcome back! Please enter your credentials.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

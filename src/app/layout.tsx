@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster"
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'SwiftPOS',
+  title: 'IjoPOS',
   description: 'A modern Point of Sale application.',
 };
 

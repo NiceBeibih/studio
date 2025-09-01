@@ -26,7 +26,7 @@ const paymentMethodOptions: { value: PaymentMethod; label: string; icon: React.R
 const PrintBill = ({ order }: { order: Order }) => (
     <div className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
-            <h1 className="text-2xl font-bold">SwiftPOS</h1>
+            <h1 className="text-2xl font-bold">IjoPOS</h1>
             <p className="text-sm">Terima kasih atas kunjungan Anda!</p>
         </div>
         <div className="mb-4">
