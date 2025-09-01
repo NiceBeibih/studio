@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { Order, MenuItem } from '@/lib/data';
+import { dataManager } from '@/lib/data';
 import { useReactToPrint } from 'react-to-print';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,10 +22,10 @@ const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
         </div>
         <Separator className="my-4 bg-gray-300" />
         <ul>
-            {order.items.map(item => {
+            {order.items.map((item, index) => {
                 const menuItem = menuItems.find(m => m.id === item.menuItemId);
                 return (
-                    <li key={item.menuItemId} className="flex justify-between py-1">
+                    <li key={`${item.menuItemId}-${index}`} className="flex justify-between py-1">
                         <span>{menuItem?.name} x{item.quantity}</span>
                         <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
                     </li>
@@ -42,18 +43,28 @@ const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
     </div>
 );
 
-export default function BillingStation({ initialOrders, menuItems }: { initialOrders: Order[], menuItems: MenuItem[] }) {
-    const [orders, setOrders] = useState<Order[]>(initialOrders);
+export default function BillingStation() {
+    const [orders, setOrders] = useState<Order[]>(dataManager.orders);
+    const [menuItems] = useState<MenuItem[]>(dataManager.menuItems);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     
     const billRef = useRef<HTMLDivElement>(null);
+
+    // This effect will re-sync the component state if the global dataManager changes
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setOrders([...dataManager.orders]);
+        }, 1000); // Poll every second for changes
+        return () => clearInterval(interval);
+    }, []);
 
     const handlePrint = useReactToPrint({
         content: () => billRef.current,
     });
 
     const handleCloseBill = (orderId: string) => {
-        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: 'closed' } : o));
+        dataManager.orders = dataManager.orders.map(o => o.id === orderId ? { ...o, status: 'closed' } : o)
+        setOrders([...dataManager.orders]);
         setSelectedOrder(null);
     };
 

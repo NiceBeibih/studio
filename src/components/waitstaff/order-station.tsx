@@ -10,7 +10,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter
+  DialogFooter,
+  DialogTrigger,
+  DialogClose
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -21,10 +23,11 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { PlusCircle, Trash, Utensils } from "lucide-react";
+import { PlusCircle, Trash, Utensils, Move } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
-import { tables as initialTables, menuItems as initialMenuItems, orders as initialOrders } from "@/lib/data";
+import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -42,10 +45,12 @@ const orderFormSchema = z.object({
 type OrderFormValues = z.infer<typeof orderFormSchema>;
 
 export default function OrderStation() {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [menuItemsData] = useState<MenuItem[]>(initialMenuItems);
-  const [tables] = useState(initialTables);
+  const [orders, setOrders] = useState<Order[]>(dataManager.orders);
+  const [menuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
+  const [tables] = useState(dataManager.tables);
   const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
+  const [isMoveTableDialogOpen, setIsMoveTableDialogOpen] = useState(false);
+  const [targetTable, setTargetTable] = useState('');
   const [currentOrderItems, setCurrentOrderItems] = useState<OrderItem[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
@@ -60,9 +65,13 @@ export default function OrderStation() {
         customerLocation: "",
     },
   });
+  
+  const refreshStateFromDataManager = () => {
+    setOrders([...dataManager.orders]);
+  }
 
   const openOrderForTable = (tableName: string) => {
-    const existingOrder = orders.find(o => o.table === tableName && o.status === 'open');
+    const existingOrder = dataManager.orders.find(o => o.table === tableName && o.status === 'open');
     setSelectedTable(tableName);
 
     if (existingOrder) {
@@ -138,7 +147,7 @@ export default function OrderStation() {
             items: currentOrderItems,
             total: calculateTotal(),
         };
-        setOrders(prev => prev.map(o => o.id === editingOrder.id ? updatedOrder : o));
+        dataManager.orders = dataManager.orders.map(o => o.id === editingOrder.id ? updatedOrder : o);
         toast({ title: "Success", description: "Order updated successfully." });
     } else {
         const newOrder: Order = {
@@ -155,13 +164,37 @@ export default function OrderStation() {
             total: calculateTotal(),
             createdAt: new Date(),
         };
-        setOrders(prev => [...prev, newOrder]);
+        dataManager.orders.push(newOrder);
         toast({ title: "Success", description: "New order created." });
     }
     
+    refreshStateFromDataManager();
     setIsOrderFormOpen(false);
     setEditingOrder(null);
   };
+  
+  const handleMoveTable = () => {
+    if (!editingOrder || !targetTable) {
+        toast({ title: "Error", description: "No order or target table selected.", variant: "destructive" });
+        return;
+    }
+
+    const isTargetTableOccupied = dataManager.orders.some(o => o.table === targetTable && o.status === 'open');
+    if (isTargetTableOccupied) {
+        toast({ title: "Error", description: "Target table is already occupied.", variant: "destructive" });
+        return;
+    }
+    
+    dataManager.orders = dataManager.orders.map(o =>
+      o.id === editingOrder.id ? { ...o, table: targetTable } : o
+    );
+
+    toast({ title: "Success", description: `Order moved from ${editingOrder.table} to ${targetTable}.` });
+    refreshStateFromDataManager();
+    setIsMoveTableDialogOpen(false);
+    setIsOrderFormOpen(false);
+    setEditingOrder(null);
+  }
   
   return (
     <>
@@ -188,35 +221,42 @@ export default function OrderStation() {
 
       <Dialog open={isOrderFormOpen} onOpenChange={setIsOrderFormOpen}>
         <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
-          <DialogHeader>
+          <DialogHeader className="flex-row items-center justify-between">
             <DialogTitle className="font-headline">{editingOrder ? `Edit Order for ${selectedTable}` : `New Order for ${selectedTable}`}</DialogTitle>
+            {editingOrder && (
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="sm" onClick={() => setIsMoveTableDialogOpen(true)}>
+                        <Move className="mr-2 h-4 w-4"/> Pindah Meja
+                    </Button>
+                </DialogTrigger>
+            )}
           </DialogHeader>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 overflow-hidden flex-1">
             <div className="flex flex-col space-y-4 overflow-y-auto pr-4">
-                <h3 className="font-semibold font-headline text-lg border-b pb-2">Customer Details</h3>
+                <h3 className="font-semibold font-headline text-lg border-b pb-2">Detail Pelanggan</h3>
                  <Form {...form}>
                     <form id="order-form" onSubmit={form.handleSubmit(onOrderSubmit)} className="space-y-4">
                         <FormField control={form.control} name="customerName" render={({ field }) => (
-                            <FormItem><FormLabel>Customer Name</FormLabel><FormControl><Input {...field} placeholder="Enter customer's name" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
                         )}/>
                         <FormField control={form.control} name="customerPhone" render={({ field }) => (
-                            <FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input {...field} placeholder="Required for new customers" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Nomor Telepon</FormLabel><FormControl><Input {...field} placeholder="Wajib untuk pelanggan baru" /></FormControl><FormMessage /></FormItem>
                         )}/>
                         <FormField control={form.control} name="customerLocation" render={({ field }) => (
-                            <FormItem><FormLabel>Location (City/Area)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Lokasi (Kota/Area)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                         )}/>
                         <FormField control={form.control} name="customerType" render={({ field }) => (
-                            <FormItem><FormLabel>Customer Type</FormLabel>
+                            <FormItem><FormLabel>Tipe Pelanggan</FormLabel>
                             <FormControl><RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex gap-4">
-                                <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="new" /></FormControl><FormLabel className="font-normal">New</FormLabel></FormItem>
-                                <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="repeat" /></FormControl><FormLabel className="font-normal">Repeat</FormLabel></FormItem>
+                                <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="new" /></FormControl><FormLabel className="font-normal">Baru</FormLabel></FormItem>
+                                <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="repeat" /></FormControl><FormLabel className="font-normal">Berulang</FormLabel></FormItem>
                             </RadioGroup></FormControl>
                             <FormMessage /></FormItem>
                         )}/>
                     </form>
                 </Form>
                  <div className="pt-4 border-t">
-                    <h3 className="font-semibold font-headline text-lg">Order Summary</h3>
+                    <h3 className="font-semibold font-headline text-lg">Ringkasan Pesanan</h3>
                     <div className="space-y-2 mt-2 max-h-48 overflow-y-auto pr-2">
                        {currentOrderItems.map(item => {
                            const menuItem = menuItemsData.find(m => m.id === item.menuItemId);
@@ -230,7 +270,7 @@ export default function OrderStation() {
                                </div>
                            )
                        })}
-                       {currentOrderItems.length === 0 && <p className="text-sm text-muted-foreground">No items added yet.</p>}
+                       {currentOrderItems.length === 0 && <p className="text-sm text-muted-foreground">Belum ada item yang ditambahkan.</p>}
                     </div>
                      <div className="font-bold text-lg mt-4 flex justify-between border-t pt-2">
                         <span>Total:</span>
@@ -248,7 +288,7 @@ export default function OrderStation() {
                              <p className="text-sm text-muted-foreground">Rp{item.price.toLocaleString('id-ID')}</p>
                          </div>
                          <Button size="sm" variant="outline" onClick={() => handleAddItem(item.id)}>
-                            <PlusCircle className="h-4 w-4 mr-2"/> Add
+                            <PlusCircle className="h-4 w-4 mr-2"/> Tambah
                          </Button>
                      </div>
                  ))}
@@ -256,9 +296,36 @@ export default function OrderStation() {
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setIsOrderFormOpen(false)}>Cancel</Button>
-            <Button type="submit" form="order-form">{editingOrder ? 'Update Order' : 'Create Order'}</Button>
+            <Button type="button" variant="ghost" onClick={() => setIsOrderFormOpen(false)}>Batal</Button>
+            <Button type="submit" form="order-form">{editingOrder ? 'Perbarui Pesanan' : 'Buat Pesanan'}</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isMoveTableDialogOpen} onOpenChange={setIsMoveTableDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Pindah Meja</DialogTitle>
+            </DialogHeader>
+            <div className="py-4">
+                <Label htmlFor="target-table">Pilih Meja Tujuan</Label>
+                <Select onValueChange={setTargetTable}>
+                    <SelectTrigger id="target-table">
+                        <SelectValue placeholder="Pilih meja..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {tables
+                            .filter(t => !orders.some(o => o.table === t.name && o.status === 'open') && t.name !== editingOrder?.table)
+                            .map(t => (
+                            <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <DialogFooter>
+                <Button variant="ghost" onClick={() => setIsMoveTableDialogOpen(false)}>Batal</Button>
+                <Button onClick={handleMoveTable} disabled={!targetTable}>Pindahkan</Button>
+            </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

@@ -1,14 +1,13 @@
-import InventoryTracker from '@/components/admin/inventory-tracker';
-import { inventoryItems } from '@/lib/data';
+import InventoryManager from '@/components/admin/inventory-manager';
 
 export default function InventoryPage() {
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold font-headline">Inventory Management</h1>
-        <p className="text-muted-foreground">Track stock levels and get real-time updates powered by AI.</p>
+        <p className="text-muted-foreground">Manage all stock items across different categories.</p>
       </div>
-      <InventoryTracker initialInventory={inventoryItems} />
+      <InventoryManager />
     </div>
   );
 }

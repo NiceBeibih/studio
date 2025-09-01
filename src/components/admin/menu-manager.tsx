@@ -43,6 +43,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
 import type { MenuItem } from "@/lib/data";
+import { dataManager } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
@@ -51,7 +52,7 @@ const formSchema = z.object({
   category: z.string().min(2, "Category is required."),
   price: z.coerce.number().positive("Price must be a positive number."),
   stock: z.coerce.number().int().nonnegative("Stock must be a non-negative integer."),
-  discountPercentage: z.coerce.number().min(0).max(100).optional(),
+  discountPercentage: z.coerce.number().min(0).max(100).optional().nullable(),
   discountDates: z.object({
     from: z.date().optional(),
     to: z.date().optional(),
@@ -60,8 +61,8 @@ const formSchema = z.object({
 
 type MenuFormValues = z.infer<typeof formSchema>;
 
-export default function MenuManager({ initialItems }: { initialItems: MenuItem[] }) {
-  const [items, setItems] = useState<MenuItem[]>(initialItems);
+export default function MenuManager() {
+  const [items, setItems] = useState<MenuItem[]>(dataManager.menuItems);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const { toast } = useToast();
@@ -76,6 +77,10 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
       discountPercentage: 0,
     },
   });
+  
+  const refreshStateFromDataManager = () => {
+      setItems([...dataManager.menuItems]);
+  }
 
   const onSubmit = (data: MenuFormValues) => {
     const newMenuItem: MenuItem = {
@@ -96,15 +101,14 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
     };
 
     if (editingItem) {
-      setItems(items.map((item) => (item.id === editingItem.id ? newMenuItem : item)));
+      dataManager.menuItems = dataManager.menuItems.map((item) => (item.id === editingItem.id ? newMenuItem : item));
       toast({ title: "Success", description: "Menu item updated." });
     } else {
-      setItems([...items, newMenuItem]);
+      dataManager.menuItems.push(newMenuItem);
       toast({ title: "Success", description: "New menu item added." });
     }
     
-    // Here you would typically also make an API call to save the data
-    
+    refreshStateFromDataManager();
     handleCloseForm();
   };
 
@@ -144,9 +148,9 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
 
 
   const handleDeleteItem = (id: string) => {
-    setItems(items.filter((item) => item.id !== id));
+    dataManager.menuItems = dataManager.menuItems.filter((item) => item.id !== id);
+    refreshStateFromDataManager();
     toast({ title: "Success", description: "Menu item deleted." });
-     // Here you would typically also make an API call to delete the data
   };
   
   return (

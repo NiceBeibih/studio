@@ -2,11 +2,13 @@
 
 import { useMemo } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { Order, MenuItem } from '@/lib/data';
+import { dataManager } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-export default function DailyReport({ allOrders, menuItems }: { allOrders: Order[], menuItems: MenuItem[] }) {
+export default function DailyReport() {
+    const allOrders = dataManager.orders;
+    
     const closedOrders = useMemo(() => allOrders.filter(o => o.status === 'closed'), [allOrders]);
     const totalRevenue = useMemo(() => closedOrders.reduce((acc, order) => acc + order.total, 0), [closedOrders]);
     const totalTransactions = closedOrders.length;

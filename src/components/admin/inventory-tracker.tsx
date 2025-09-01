@@ -12,20 +12,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Info } from "lucide-react";
+import { dataManager, type InventoryItem } from "@/lib/data";
 
 const formSchema = z.object({
   transactionDetails: z.string().min(10, "Please provide more details about the transaction."),
 });
 
-type InventoryItem = {
-  id: string;
-  name: string;
-  stock: number;
-  unit: string;
-};
-
-export default function InventoryTracker({ initialInventory }: { initialInventory: InventoryItem[] }) {
-  const [inventory, setInventory] = useState(initialInventory);
+export default function InventoryTracker() {
+  const [inventory, setInventory] = useState(dataManager.inventoryItems);
   const [isLoading, setIsLoading] = useState(false);
   const [aiResponse, setAiResponse] = useState<UpdateStockLevelsOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +60,7 @@ export default function InventoryTracker({ initialInventory }: { initialInventor
               <TableHeader>
                 <TableRow>
                   <TableHead>Item</TableHead>
+                  <TableHead>Category</TableHead>
                   <TableHead>Current Stock</TableHead>
                   <TableHead>Unit</TableHead>
                 </TableRow>
@@ -74,6 +69,7 @@ export default function InventoryTracker({ initialInventory }: { initialInventor
                 {inventory.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.name}</TableCell>
+                    <TableCell>{item.category}</TableCell>
                     <TableCell>{item.stock}</TableCell>
                     <TableCell>{item.unit}</TableCell>
                   </TableRow>

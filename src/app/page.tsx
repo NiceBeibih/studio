@@ -7,14 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { authenticateUser } from "@/lib/auth";
-
-type Role = "admin" | "waitstaff" | "cashier";
+import { authenticateUser, type Role } from "@/lib/auth";
 
 export default function LoginPage() {
-  const [role, setRole] = useState<Role | "">("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
@@ -23,17 +20,29 @@ export default function LoginPage() {
   useEffect(() => {
     setIsMounted(true);
     localStorage.removeItem("userRole");
+    localStorage.removeItem("username");
   }, []);
 
   const handleLogin = () => {
-    if (role && password) {
-      if (authenticateUser(role, password)) {
-        localStorage.setItem("userRole", role);
-        router.push(`/${role}`);
+    if (username && password) {
+      const authenticatedUser = authenticateUser(username, password);
+      if (authenticatedUser) {
+        localStorage.setItem("userRole", authenticatedUser.role);
+        localStorage.setItem("username", authenticatedUser.username);
+        
+        let targetPath = `/${authenticatedUser.role}`;
+
+        // Handle stock keeper sub-roles
+        if (authenticatedUser.role.startsWith('stock-keeper')) {
+          targetPath = '/stock-keeper';
+        }
+        
+        router.push(targetPath);
+
       } else {
         toast({
           title: "Login Failed",
-          description: "Invalid role or password.",
+          description: "Invalid username or password.",
           variant: "destructive",
         });
       }
@@ -52,21 +61,18 @@ export default function LoginPage() {
             <Utensils className="h-10 w-10 text-primary" />
           </div>
           <CardTitle className="text-3xl font-headline">SwiftPOS</CardTitle>
-          <CardDescription>Welcome back! Please select your role to login.</CardDescription>
+          <CardDescription>Welcome back! Please enter your credentials.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="role" className="font-body">Role</Label>
-            <Select onValueChange={(value: Role) => setRole(value)} value={role}>
-              <SelectTrigger id="role" className="w-full">
-                <SelectValue placeholder="Select a role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="waitstaff">Waitstaff</SelectItem>
-                <SelectItem value="cashier">Cashier</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label htmlFor="username">Username</Label>
+            <Input 
+              id="username" 
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              onKeyUp={(e) => e.key === 'Enter' && handleLogin()}
+             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
@@ -80,7 +86,7 @@ export default function LoginPage() {
           </div>
         </CardContent>
         <CardFooter>
-          <Button className="w-full" onClick={handleLogin} disabled={!role || !password}>
+          <Button className="w-full" onClick={handleLogin} disabled={!username || !password}>
             Login
           </Button>
         </CardFooter>

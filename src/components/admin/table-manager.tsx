@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { dataManager } from "@/lib/data";
 
 type TableData = {
   id: string;
@@ -51,8 +52,8 @@ const formSchema = z.object({
 
 type TableFormValues = z.infer<typeof formSchema>;
 
-export default function TableManager({ initialTables }: { initialTables: TableData[] }) {
-  const [tables, setTables] = useState<TableData[]>(initialTables);
+export default function TableManager() {
+  const [tables, setTables] = useState<TableData[]>(dataManager.tables);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTable, setEditingTable] = useState<TableData | null>(null);
   const { toast } = useToast();
@@ -63,6 +64,10 @@ export default function TableManager({ initialTables }: { initialTables: TableDa
       name: "",
     },
   });
+  
+  const refreshStateFromDataManager = () => {
+    setTables([...dataManager.tables]);
+  }
 
   const onSubmit = (data: TableFormValues) => {
     const newTable: TableData = {
@@ -71,15 +76,14 @@ export default function TableManager({ initialTables }: { initialTables: TableDa
     };
 
     if (editingTable) {
-      setTables(tables.map((table) => (table.id === editingTable.id ? newTable : table)));
+      dataManager.tables = dataManager.tables.map((table) => (table.id === editingTable.id ? newTable : table));
       toast({ title: "Success", description: "Table updated." });
     } else {
-      setTables([...tables, newTable]);
+      dataManager.tables.push(newTable);
       toast({ title: "Success", description: "New table added." });
     }
     
-    // In a real application, you would make an API call here to persist the changes.
-
+    refreshStateFromDataManager();
     handleCloseForm();
   };
 
@@ -105,9 +109,9 @@ export default function TableManager({ initialTables }: { initialTables: TableDa
   };
 
   const handleDeleteTable = (id: string) => {
-    setTables(tables.filter((table) => table.id !== id));
+    dataManager.tables = dataManager.tables.filter((table) => table.id !== id);
+    refreshStateFromDataManager();
     toast({ title: "Success", description: "Table deleted." });
-    // In a real application, you would make an API call here to persist the changes.
   };
   
   return (

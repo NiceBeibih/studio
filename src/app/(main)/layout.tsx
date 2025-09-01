@@ -13,14 +13,16 @@ import {
   Utensils,
   Users,
   Warehouse,
+  Package,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import type { Role } from "@/lib/auth";
 
-type Role = "admin" | "waitstaff" | "cashier" | null;
+type NavRole = 'admin' | 'waitstaff' | 'cashier' | 'stock-keeper';
 
-const navItems: Record<NonNullable<Role>, { href: string; label: string; icon: ReactNode }[]> = {
+const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }[]> = {
   admin: [
     { href: "/admin", label: "Dashboard", icon: <LayoutDashboard className="w-5 h-5" /> },
     { href: "/admin/menu", label: "Menu", icon: <Utensils className="w-5 h-5" /> },
@@ -35,10 +37,13 @@ const navItems: Record<NonNullable<Role>, { href: string; label: string; icon: R
     { href: "/cashier/billing", label: "Billing", icon: <Printer className="w-5 h-5" /> },
     { href: "/cashier/reports", label: "Reports", icon: <BarChart3 className="w-5 h-5" /> },
   ],
+  'stock-keeper': [
+      { href: "/stock-keeper", label: "Stock Management", icon: <Package className="w-5 h-5" /> },
+  ]
 };
 
 const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
-  const [userRole, setUserRole] = useState<Role>(null);
+  const [userRole, setUserRole] = useState<Role | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -50,15 +55,26 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
       router.replace("/");
     } else {
       setUserRole(role);
-      
-      const baseRolePath = `/${role}`;
-      let allowedPaths = navItems[role].map((item) => item.href);
+
+      let baseRolePath: string;
+      let navRole: NavRole;
+
+      if (role.startsWith('stock-keeper')) {
+        navRole = 'stock-keeper';
+        baseRolePath = `/${navRole}`;
+      } else {
+        navRole = role as NavRole;
+        baseRolePath = `/${navRole}`;
+      }
+
+      let allowedPaths = navItems[navRole]?.map((item) => item.href) || [];
       allowedPaths.push(baseRolePath);
-      // Special case for root paths
+      
+      // Special cases for root paths
       if (role === 'admin' && pathname === '/admin') allowedPaths.push('/admin');
       if (role === 'waitstaff' && pathname === '/waitstaff') allowedPaths.push('/waitstaff');
       if (role === 'cashier' && pathname === '/cashier') allowedPaths.push('/cashier', '/cashier/billing');
-
+      if (role.startsWith('stock-keeper') && pathname === '/stock-keeper') allowedPaths.push('/stock-keeper');
 
       const isAllowed = allowedPaths.some(p => pathname.startsWith(p));
       
@@ -70,6 +86,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
   const handleLogout = () => {
     localStorage.removeItem("userRole");
+    localStorage.removeItem("username");
     router.replace("/");
   };
 
@@ -81,7 +98,14 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
     );
   }
 
-  const currentNavItems = navItems[userRole] || [];
+  let navRole: NavRole;
+  if (userRole.startsWith('stock-keeper')) {
+      navRole = 'stock-keeper';
+  } else {
+      navRole = userRole as NavRole;
+  }
+
+  const currentNavItems = navItems[navRole] || [];
 
   const NavContent = () => (
     <>
