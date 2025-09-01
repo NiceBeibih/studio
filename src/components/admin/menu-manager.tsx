@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { PlusCircle, Trash, Pencil } from "lucide-react";
+import { format, parseISO } from "date-fns";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -50,6 +51,8 @@ const formSchema = z.object({
   price: z.coerce.number().positive("Price must be a positive number."),
   stock: z.coerce.number().int().nonnegative("Stock must be a non-negative integer."),
   discountPercentage: z.coerce.number().min(0).max(100).optional().nullable(),
+  discountStartDate: z.string().optional().nullable(),
+  discountEndDate: z.string().optional().nullable(),
 });
 
 type MenuFormValues = z.infer<typeof formSchema>;
@@ -68,6 +71,8 @@ export default function MenuManager() {
       price: 0,
       stock: 0,
       discountPercentage: 0,
+      discountStartDate: "",
+      discountEndDate: "",
     },
   });
   
@@ -76,6 +81,8 @@ export default function MenuManager() {
   }
 
   const onSubmit = (data: MenuFormValues) => {
+    const hasDiscount = data.discountPercentage && data.discountPercentage > 0 && data.discountStartDate && data.discountEndDate;
+
     const newMenuItem: MenuItem = {
       id: data.id || new Date().toISOString(),
       name: data.name,
@@ -83,10 +90,12 @@ export default function MenuManager() {
       price: data.price,
       stock: data.stock,
       availability: editingItem ? editingItem.availability : "available",
-      ...(data.discountPercentage
+      ...(hasDiscount
         ? {
             discount: {
-              percentage: data.discountPercentage,
+              percentage: data.discountPercentage!,
+              startDate: parseISO(data.discountStartDate!),
+              endDate: parseISO(data.discountEndDate!),
             },
           }
         : {}),
@@ -114,6 +123,8 @@ export default function MenuManager() {
         price: item.price,
         stock: item.stock,
         discountPercentage: item.discount?.percentage || 0,
+        discountStartDate: item.discount?.startDate ? format(item.discount.startDate, 'yyyy-MM-dd') : "",
+        discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-MM-dd') : "",
       });
     } else {
       form.reset({
@@ -122,6 +133,8 @@ export default function MenuManager() {
         price: 0,
         stock: 0,
         discountPercentage: 0,
+        discountStartDate: "",
+        discountEndDate: "",
       });
     }
     setIsFormOpen(true);
@@ -212,11 +225,19 @@ export default function MenuManager() {
                 )} />
               </div>
 
-              <div className="space-y-2 pt-4 border-t">
+              <div className="space-y-4 pt-4 border-t">
                 <h4 className="font-medium">Discount (Optional)</h4>
                  <FormField control={form.control} name="discountPercentage" render={({ field }) => (
                   <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" placeholder="e.g., 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                 )} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="discountStartDate" render={({ field }) => (
+                        <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="discountEndDate" render={({ field }) => (
+                        <FormItem><FormLabel>End Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                </div>
               </div>
 
               <DialogFooter>
