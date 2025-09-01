@@ -25,7 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, List, ShoppingCart, Users, PercentCircle } from "lucide-react";
+import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, List, ShoppingCart, Users, PercentCircle, PackageOpen } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -36,6 +36,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 
 
 const orderFormSchema = z.object({
@@ -118,22 +119,20 @@ export default function OrderStation() {
     setMenuItemsData([...dataManager.menuItems]);
   }
 
-  const openOrderForTable = (tableName: string) => {
-    const existingOrder = dataManager.orders.find(o => o.table === tableName && o.status !== 'closed');
+  const openOrderForm = (orderToEdit: Order | null, tableName: string) => {
     setSelectedTable(tableName);
-
-    if (existingOrder) {
-        setEditingOrder(existingOrder);
+    if (orderToEdit) {
+        setEditingOrder(orderToEdit);
         orderForm.reset({
-            table: existingOrder.table,
-            pax: existingOrder.pax,
-            customerName: existingOrder.customer.name,
-            customerPhone: existingOrder.customer.phone || '',
-            customerLocation: existingOrder.customer.location || '',
-            customerType: existingOrder.customer.type || 'new',
-            notes: existingOrder.notes || '',
+            table: orderToEdit.table,
+            pax: orderToEdit.pax,
+            customerName: orderToEdit.customer.name,
+            customerPhone: orderToEdit.customer.phone || '',
+            customerLocation: orderToEdit.customer.location || '',
+            customerType: orderToEdit.customer.type || 'new',
+            notes: orderToEdit.notes || '',
         });
-        setCurrentOrderItems(existingOrder.items);
+        setCurrentOrderItems(orderToEdit.items);
     } else {
         setEditingOrder(null);
         orderForm.reset({
@@ -141,14 +140,29 @@ export default function OrderStation() {
             pax: 1,
             customerName: "",
             customerPhone: "",
-            customerLocation: "",
+            customerLocation: "Takeaway",
             customerType: "new",
             notes: "",
         });
         setCurrentOrderItems([]);
     }
     setIsOrderFormOpen(true);
+  }
+
+  const openOrderForTable = (tableName: string) => {
+    const existingOrder = dataManager.orders.find(o => o.table === tableName && o.status !== 'closed');
+    openOrderForm(existingOrder, tableName);
   };
+  
+  const openTakeawayOrder = (order: Order) => {
+      openOrderForm(order, order.table);
+  }
+
+  const openNewTakeawayOrder = () => {
+      const takeawayOrderCount = orders.filter(o => o.table.startsWith("Takeaway") && o.status !== 'closed').length;
+      const newTableName = `Takeaway ${takeawayOrderCount + 1}`;
+      openOrderForm(null, newTableName);
+  }
   
   const openReservationForm = () => {
     reservationForm.reset({ tables: [], customerName: "", pax: 1, reservationTime: "", notes: "" });
@@ -337,6 +351,8 @@ export default function OrderStation() {
     setMergeSourceTables([]);
     setMergeDestTable('');
   }
+
+  const activeTakeawayOrders = orders.filter(o => o.table.startsWith('Takeaway') && o.status !== 'closed');
   
   return (
     <>
@@ -363,7 +379,7 @@ export default function OrderStation() {
                    <Select onValueChange={setMergeDestTable} value={mergeDestTable}>
                     <SelectTrigger id="merge-dest-table"><SelectValue placeholder="Pilih meja tujuan..." /></SelectTrigger>
                     <SelectContent>
-                      {orders.filter(o => o.status !== 'closed').map(o => <SelectItem key={o.id} value={o.table}>{o.table} ({o.customer.name})</SelectItem>)}
+                      {orders.filter(o => o.status !== 'closed' && !o.table.startsWith('Takeaway')).map(o => <SelectItem key={o.id} value={o.table}>{o.table} ({o.customer.name})</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -372,7 +388,7 @@ export default function OrderStation() {
                   <ScrollArea className="h-40 rounded-md border p-2">
                     <div className="space-y-2">
                      {tables
-                        .filter(t => !orders.some(o => (o.table === t.name || (o.mergedWith && o.mergedWith.includes(t.name))) && o.status !== 'closed') && t.name !== mergeDestTable)
+                        .filter(t => !t.name.startsWith('Takeaway') && !orders.some(o => (o.table === t.name || (o.mergedWith && o.mergedWith.includes(t.name))) && o.status !== 'closed') && t.name !== mergeDestTable)
                         .map(t => (
                             <div key={t.id} className="flex items-center space-x-2">
                                 <Checkbox 
@@ -401,6 +417,9 @@ export default function OrderStation() {
               </DialogFooter>
             </DialogContent>
         </Dialog>
+         <Button onClick={openNewTakeawayOrder} variant="outline">
+            <PackageOpen className="mr-2 h-4 w-4"/> Pesanan Bawa Pulang
+        </Button>
         <Dialog open={isReservationFormOpen} onOpenChange={setIsReservationFormOpen}>
             <DialogTrigger asChild>
                 <Button>
@@ -427,7 +446,7 @@ export default function OrderStation() {
                                 <FormLabel>Pilih Meja</FormLabel>
                                 <ScrollArea className="h-40 rounded-md border p-2">
                                     {tables
-                                        .filter(t => !orders.some(o => (o.table === t.name || (o.mergedWith && o.mergedWith.includes(t.name))) && o.status !== 'closed'))
+                                        .filter(t => !t.name.startsWith('Takeaway') && !orders.some(o => (o.table === t.name || (o.mergedWith && o.mergedWith.includes(t.name))) && o.status !== 'closed'))
                                         .map(t => (
                                         <div key={t.id} className="flex items-center space-x-2 my-2">
                                             <Checkbox
@@ -460,8 +479,38 @@ export default function OrderStation() {
             </DialogContent>
         </Dialog>
       </div>
+
+       <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Pesanan Bawa Pulang</CardTitle>
+          <CardDescription>
+            {activeTakeawayOrders.length > 0
+              ? `${activeTakeawayOrders.length} pesanan aktif`
+              : "Tidak ada pesanan bawa pulang yang aktif saat ini."}
+          </CardDescription>
+        </CardHeader>
+        {activeTakeawayOrders.length > 0 && (
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {activeTakeawayOrders.map((order) => (
+                <button
+                  key={order.id}
+                  onClick={() => openTakeawayOrder(order)}
+                  className="p-4 rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all bg-primary/20 border-primary text-primary"
+                >
+                  <PackageOpen className="h-6 w-6 md:h-8 md:w-8 mb-2" />
+                  <span className="font-bold font-headline text-base md:text-lg text-center">{order.table}</span>
+                  <span className="text-xs text-center">{order.customer.name}</span>
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
+
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-        {tables.map((table) => {
+        {tables.filter(t => !t.name.startsWith('Takeaway')).map((table) => {
           const order = orders.find((o) => (o.table === table.name || o.mergedWith?.includes(table.name)) && o.status !== "closed");
           const isMergedSource = orders.some(o => o.mergedWith?.includes(table.name));
           
@@ -474,8 +523,9 @@ export default function OrderStation() {
               const allTables = [table.name, ...order.mergedWith];
               tableDisplayName = allTables.map((name, index) => {
                   if (index === 0) return name;
-                  return name.replace('Table ', '');
-              }).join(' & ');
+                  const match = name.match(/\d+/);
+                  return match ? `& ${match[0]}`: `& ${name}`;
+              }).join(' ');
           }
 
           return (
@@ -517,7 +567,7 @@ export default function OrderStation() {
             {editingOrder && editingOrder.status === 'open' && (
                 <Dialog open={isMoveTableDialogOpen} onOpenChange={setIsMoveTableDialogOpen}>
                     <DialogTrigger asChild>
-                        <Button variant="outline" size="sm" disabled={!!editingOrder.mergedWith?.length}>
+                        <Button variant="outline" size="sm" disabled={!!editingOrder.mergedWith?.length || editingOrder.table.startsWith('Takeaway')}>
                             <Move className="mr-2 h-4 w-4"/> Pindah Meja
                         </Button>
                     </DialogTrigger>
@@ -533,7 +583,7 @@ export default function OrderStation() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {tables
-                                        .filter(t => !orders.some(o => o.table === t.name && o.status !== 'closed') && t.name !== editingOrder?.table)
+                                        .filter(t => !t.name.startsWith('Takeaway') && !orders.some(o => o.table === t.name && o.status !== 'closed') && t.name !== editingOrder?.table)
                                         .map(t => (
                                         <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>
                                     ))}
@@ -695,82 +745,92 @@ const OrderSummary = ({ editingOrder, orderItems, menuItems, onAddItem, onRemove
   totalDiscount: number,
   tax: number,
   total: number
-}) => (
-  <div className="flex-1 flex flex-col pr-2">
-    <h3 className="font-semibold font-headline text-lg">Ringkasan Pesanan</h3>
-      {editingOrder?.notes && (
-      <div className="text-sm text-muted-foreground p-2 bg-secondary rounded-md my-2">
-          <strong>Catatan Reservasi:</strong> {editingOrder.notes}
-      </div>
-    )}
-    <ScrollArea className="flex-1">
-      <div className="space-y-2 mt-2">
-        {orderItems.map(item => {
-            const menuItem = menuItems.find(m => m.id === item.menuItemId);
-            return (
-                <div key={item.menuItemId} className="flex justify-between items-center text-sm p-2 rounded-md hover:bg-secondary/50">
-                    <div>
-                        <p>{menuItem?.name} x {item.quantity}</p>
-                        {item.discountAmount > 0 && (
-                            <p className="text-xs text-primary flex items-center gap-1">
-                               <PercentCircle className="w-3 h-3"/> Diskon: Rp{(item.discountAmount * item.quantity).toLocaleString('id-ID')}
-                            </p>
-                        )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="text-right">
-                         {item.discountAmount > 0 && (
-                            <p className="text-xs line-through text-muted-foreground">Rp{(item.originalPrice * item.quantity).toLocaleString('id-ID')}</p>
-                         )}
-                         <p>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</p>
-                      </div>
-                      <div className="flex flex-col">
-                        <button onClick={() => onAddItem(item.menuItemId)} className="h-5 w-5 flex items-center justify-center text-xs border rounded-full hover:bg-primary/20">+</button>
-                        <button onClick={() => onRemoveItem(item.menuItemId)} className="h-5 w-5 flex items-center justify-center text-xs border rounded-full hover:bg-destructive/20">-</button>
-                      </div>
-                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
-                          // This will remove all quantities of the item
-                          onRemoveItem(item.menuItemId); // first click
-                          const updatedItems = orderItems.filter(i => i.menuItemId !== item.menuItemId);
-                          setCurrentOrderItems(updatedItems);
-                      }}>
-                          <Trash className="h-3 w-3 text-destructive" />
-                      </Button>
-                    </div>
-                </div>
-            )
-        })}
-        {orderItems.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Belum ada item.</p>}
-      </div>
-    </ScrollArea>
-      <div className="text-sm mt-4 space-y-1 border-t pt-2">
-        <div className="flex justify-between">
-            <span>Subtotal:</span>
-            <span>Rp{subtotal.toLocaleString('id-ID')}</span>
-        </div>
-        {totalDiscount > 0 && (
-            <div className="flex justify-between text-primary">
-                <span>Total Diskon:</span>
-                <span>- Rp{totalDiscount.toLocaleString('id-ID')}</span>
+}) => {
+    // This is a trick to re-assign the function inside the component scope
+    const setLocalCurrentOrderItems = (items: OrderItem[] | ((prev: OrderItem[]) => OrderItem[])) => {
+        if (typeof items === 'function') {
+            setCurrentOrderItems(items(orderItems));
+        } else {
+            setCurrentOrderItems(items);
+        }
+    };
+
+    return (
+        <div className="flex-1 flex flex-col pr-2">
+            <h3 className="font-semibold font-headline text-lg">Ringkasan Pesanan</h3>
+            {editingOrder?.notes && (
+            <div className="text-sm text-muted-foreground p-2 bg-secondary rounded-md my-2">
+                <strong>Catatan Reservasi:</strong> {editingOrder.notes}
             </div>
-        )}
-        <div className="flex justify-between">
-            <span>Pajak (10%):</span>
-            <span>Rp{tax.toLocaleString('id-ID')}</span>
+            )}
+            <ScrollArea className="flex-1">
+            <div className="space-y-2 mt-2">
+                {orderItems.map(item => {
+                    const menuItem = menuItems.find(m => m.id === item.menuItemId);
+                    return (
+                        <div key={item.menuItemId} className="flex justify-between items-center text-sm p-2 rounded-md hover:bg-secondary/50">
+                            <div>
+                                <p>{menuItem?.name} x {item.quantity}</p>
+                                {item.discountAmount > 0 && (
+                                    <p className="text-xs text-primary flex items-center gap-1">
+                                    <PercentCircle className="w-3 h-3"/> Diskon: Rp{(item.discountAmount * item.quantity).toLocaleString('id-ID')}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                            <div className="text-right">
+                                {item.discountAmount > 0 && (
+                                    <p className="text-xs line-through text-muted-foreground">Rp{(item.originalPrice * item.quantity).toLocaleString('id-ID')}</p>
+                                )}
+                                <p>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</p>
+                            </div>
+                            <div className="flex flex-col">
+                                <button onClick={() => onAddItem(item.menuItemId)} className="h-5 w-5 flex items-center justify-center text-xs border rounded-full hover:bg-primary/20">+</button>
+                                <button onClick={() => onRemoveItem(item.menuItemId)} className="h-5 w-5 flex items-center justify-center text-xs border rounded-full hover:bg-destructive/20">-</button>
+                            </div>
+                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                                // This will remove all quantities of the item
+                                setLocalCurrentOrderItems(orderItems.filter(i => i.menuItemId !== item.menuItemId));
+                            }}>
+                                <Trash className="h-3 w-3 text-destructive" />
+                            </Button>
+                            </div>
+                        </div>
+                    )
+                })}
+                {orderItems.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Belum ada item.</p>}
+            </div>
+            </ScrollArea>
+            <div className="text-sm mt-4 space-y-1 border-t pt-2">
+                <div className="flex justify-between">
+                    <span>Subtotal:</span>
+                    <span>Rp{subtotal.toLocaleString('id-ID')}</span>
+                </div>
+                {totalDiscount > 0 && (
+                    <div className="flex justify-between text-primary">
+                        <span>Total Diskon:</span>
+                        <span>- Rp{totalDiscount.toLocaleString('id-ID')}</span>
+                    </div>
+                )}
+                <div className="flex justify-between">
+                    <span>Pajak (10%):</span>
+                    <span>Rp{tax.toLocaleString('id-ID')}</span>
+                </div>
+                <div className="font-bold text-lg flex justify-between">
+                    <span>Total:</span>
+                    <span>Rp{total.toLocaleString('id-ID')}</span>
+                </div>
+            </div>
         </div>
-        <div className="font-bold text-lg flex justify-between">
-            <span>Total:</span>
-            <span>Rp{total.toLocaleString('id-ID')}</span>
-        </div>
-      </div>
-  </div>
-);
+    )
+};
 
 // Add this function to the component scope to avoid passing it as a prop
 let setCurrentOrderItems: React.Dispatch<React.SetStateAction<OrderItem[]>> = () => {};
     
 
     
+
 
 
 

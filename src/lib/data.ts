@@ -141,7 +141,7 @@ const initialOrders: Order[] = [
   },
   {
     id: "ORD003",
-    table: "Takeaway",
+    table: "Takeaway 1",
     pax: 1,
     customer: { name: "Peter Jones", phone: "555-9999", type: "repeat", location: "Downtown" },
     items: [
@@ -231,7 +231,6 @@ class DataManager {
           { id: "8", name: "Table 8" },
           { id: "9", name: "Table 9" },
           { id: "10", name: "Table 10" },
-          { id: "11", name: "Takeaway" },
           { id: "12", name: "VIP Room" },
         ];
         
