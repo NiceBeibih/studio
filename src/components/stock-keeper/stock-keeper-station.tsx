@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -17,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { dataManager, type InventoryItem, type InventoryCategory, type InventoryLog, type PurchaseRequest, type PurchaseRequestItem } from "@/lib/data";
 import type { Role } from "@/lib/auth";
 import { Textarea } from "../ui/textarea";
+import { ScrollArea } from "../ui/scroll-area";
 
 const logFormSchema = z.object({
   itemId: z.string().min(1, "Please select an item."),
@@ -173,24 +175,26 @@ export default function StockKeeperStation() {
             <CardDescription>Current stock levels for your assigned category.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Current Stock</TableHead>
-                  <TableHead>Unit</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell>{item.stock}</TableCell>
-                    <TableCell>{item.unit}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <ScrollArea className="h-96">
+                <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Item</TableHead>
+                    <TableHead>Current Stock</TableHead>
+                    <TableHead>Unit</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {items.map((item) => (
+                    <TableRow key={item.id}>
+                        <TableCell className="font-medium">{item.name}</TableCell>
+                        <TableCell>{item.stock}</TableCell>
+                        <TableCell>{item.unit}</TableCell>
+                    </TableRow>
+                    ))}
+                </TableBody>
+                </Table>
+            </ScrollArea>
           </CardContent>
         </Card>
       </div>
@@ -270,7 +274,8 @@ export default function StockKeeperStation() {
                     </DialogHeader>
                     <Form {...purchaseForm}>
                         <form onSubmit={purchaseForm.handleSubmit(onPurchaseSubmit)} className="space-y-4">
-                            <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
+                            <ScrollArea className="max-h-64 pr-2">
+                                <div className="space-y-2">
                                 {fields.map((field, index) => (
                                     <div key={field.id} className="grid grid-cols-12 gap-2 items-end">
                                         <div className="col-span-5">
@@ -313,7 +318,8 @@ export default function StockKeeperStation() {
                                         </div>
                                     </div>
                                 ))}
-                            </div>
+                                </div>
+                            </ScrollArea>
 
                             <Button type="button" variant="outline" size="sm" onClick={() => append({ itemName: '', quantity: 1, unit: '' })}>
                                 <PlusCircle className="mr-2 h-4 w-4"/> Add Item
@@ -347,28 +353,30 @@ export default function StockKeeperStation() {
                 <CardDescription>Last 5 transactions for {category}.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="space-y-4">
-                    {logs.slice(0,5).map(log => {
-                        const item = items.find(i => i.id === log.itemId);
-                        const displayInfo = logTypeDisplay[log.type];
-                        return (
-                            <div key={log.id} className="flex items-center justify-between text-sm">
-                                <div className="flex items-center gap-2">
-                                    <span className={displayInfo.color}>{displayInfo.icon}</span>
-                                    <div>
-                                        <p className="font-medium">{item?.name || 'Unknown Item'}</p>
-                                        <p className="text-xs text-muted-foreground">{displayInfo.text} by {log.recordedBy}</p>
+                <ScrollArea className="h-72">
+                    <div className="space-y-4 pr-4">
+                        {logs.slice(0,10).map(log => {
+                            const item = items.find(i => i.id === log.itemId);
+                            const displayInfo = logTypeDisplay[log.type];
+                            return (
+                                <div key={log.id} className="flex items-center justify-between text-sm">
+                                    <div className="flex items-center gap-2">
+                                        <span className={displayInfo.color}>{displayInfo.icon}</span>
+                                        <div>
+                                            <p className="font-medium">{item?.name || 'Unknown Item'}</p>
+                                            <p className="text-xs text-muted-foreground">{displayInfo.text} by {log.recordedBy}</p>
+                                        </div>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className={`font-semibold ${displayInfo.color}`}>{log.type === 'in' ? '+' : '-'}{log.quantity}</p>
+                                        <p className="text-xs text-muted-foreground">{log.timestamp.toLocaleTimeString()}</p>
                                     </div>
                                 </div>
-                                <div className="text-right">
-                                    <p className={`font-semibold ${displayInfo.color}`}>{log.type === 'in' ? '+' : '-'}{log.quantity}</p>
-                                    <p className="text-xs text-muted-foreground">{log.timestamp.toLocaleTimeString()}</p>
-                                </div>
-                            </div>
-                        )
-                    })}
-                     {logs.length === 0 && <p className="text-sm text-muted-foreground text-center">No recent activity.</p>}
-                </div>
+                            )
+                        })}
+                        {logs.length === 0 && <p className="text-sm text-muted-foreground text-center">No recent activity.</p>}
+                    </div>
+                </ScrollArea>
             </CardContent>
         </Card>
 
@@ -376,4 +384,5 @@ export default function StockKeeperStation() {
     </div>
   );
 }
+
 

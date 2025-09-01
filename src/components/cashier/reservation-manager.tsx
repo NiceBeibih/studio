@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -116,12 +117,19 @@ export default function ReservationManager() {
             if (!menuItem) throw new Error("Menu item not found");
             
             const discountActive = isDiscountActive(menuItem);
-            const originalPrice = menuItem.price;
+            let originalPrice = 0;
+            if(menuItem.itemType === 'standard') {
+                originalPrice = menuItem.price;
+            } else if (menuItem.itemType === 'steak' && menuItem.pricingMethod === 'per_item') {
+                originalPrice = menuItem.price || 0;
+            }
+
             const discountPercentage = discountActive ? (menuItem.discount?.percentage ?? 0) : 0;
             const priceAfterDiscount = originalPrice * (1 - discountPercentage / 100);
             const discountAmount = originalPrice - priceAfterDiscount;
 
             return {
+                id: `orditem-${Date.now()}`,
                 menuItemId: item.menuItemId,
                 quantity: item.quantity,
                 price: priceAfterDiscount,
@@ -185,7 +193,6 @@ export default function ReservationManager() {
                                 <TableHead>Tanggal & Waktu</TableHead>
                                 <TableHead>Nama Pelanggan</TableHead>
                                 <TableHead>Pax</TableHead>
-                                <TableHead>No. Telepon</TableHead>
                                 <TableHead>Pesanan</TableHead>
                                 <TableHead className="text-right">Aksi</TableHead>
                             </TableRow>
@@ -196,7 +203,6 @@ export default function ReservationManager() {
                                     <TableCell className="font-medium">{format(res.reservationDateTime!, 'dd MMM yyyy, HH:mm')}</TableCell>
                                     <TableCell>{res.customer.name}</TableCell>
                                     <TableCell>{res.pax}</TableCell>
-                                    <TableCell>{res.customer.phone || '-'}</TableCell>
                                     <TableCell>{res.items.length > 0 ? `${res.items.length} item` : '-'}</TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="ghost" size="icon" onClick={() => handleOpenForm(res)}>
@@ -256,11 +262,11 @@ export default function ReservationManager() {
                             
                             <div>
                                 <FormLabel>Pesanan Menu (Opsional)</FormLabel>
-                                <div className="mt-2 space-y-2">
+                                <ScrollArea className="mt-2 space-y-2 max-h-48 pr-4">
                                      {fields.map((field, index) => {
                                         const selectedItem = menuItems.find(m => m.id === form.watch(`items.${index}.menuItemId`));
                                         return (
-                                        <div key={field.id} className="flex items-center gap-2">
+                                        <div key={field.id} className="flex items-center gap-2 mb-2">
                                             <FormField control={form.control} name={`items.${index}.menuItemId`} render={({ field }) => (
                                                 <FormItem className="flex-1">
                                                     <Select onValueChange={field.onChange} defaultValue={field.value}>
@@ -278,7 +284,7 @@ export default function ReservationManager() {
                                         </div>
                                         );
                                      })}
-                                </div>
+                                </ScrollArea>
                                 <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => append({ menuItemId: '', quantity: 1 })}>
                                     <PlusCircle className="mr-2 h-4 w-4" /> Tambah Item
                                 </Button>
