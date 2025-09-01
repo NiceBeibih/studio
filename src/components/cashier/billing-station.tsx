@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
@@ -11,7 +12,8 @@ import { Separator } from '@/components/ui/separator';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Label } from '../ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Banknote, CreditCard, Landmark, Smartphone } from 'lucide-react';
+import { Banknote, CreditCard, Landmark, Smartphone, Pencil } from 'lucide-react';
+import OrderFormDialog from '../shared/order-form-dialog';
 
 const paymentMethodOptions: { value: PaymentMethod; label: string; icon: React.ReactNode }[] = [
     { value: 'cash', label: 'Tunai', icon: <Banknote className="w-5 h-5 mr-2" /> },
@@ -84,18 +86,36 @@ export default function BillingStation() {
     const [orders, setOrders] = useState<Order[]>(dataManager.orders);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
+    const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
+    const [orderToEdit, setOrderToEdit] = useState<Order | null>(null);
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
     const { toast } = useToast();
     
     const billRef = useRef<HTMLDivElement>(null);
 
+    const refreshState = () => {
+        setOrders([...dataManager.orders]);
+    };
+
     // This effect will re-sync the component state if the global dataManager changes
     useEffect(() => {
         const interval = setInterval(() => {
-            setOrders([...dataManager.orders]);
+            refreshState();
         }, 1000); // Poll every second for changes
         return () => clearInterval(interval);
     }, []);
+
+    useEffect(() => {
+        if (selectedOrder) {
+            const updatedOrder = dataManager.orders.find(o => o.id === selectedOrder.id);
+            if (updatedOrder) {
+                setSelectedOrder(updatedOrder);
+            } else {
+                setSelectedOrder(null);
+            }
+        }
+    }, [orders, selectedOrder]);
+
 
     const handlePrint = useReactToPrint({
         content: () => billRef.current,
@@ -104,6 +124,12 @@ export default function BillingStation() {
     const handleOpenPaymentDialog = () => {
         if (!selectedOrder) return;
         setIsPaymentDialogOpen(true);
+    };
+
+    const handleEditOrder = () => {
+        if (!selectedOrder) return;
+        setOrderToEdit(selectedOrder);
+        setIsOrderFormOpen(true);
     };
 
     const handleCloseBill = () => {
@@ -116,7 +142,7 @@ export default function BillingStation() {
             return;
         }
         dataManager.orders = dataManager.orders.map(o => o.id === selectedOrder.id ? { ...o, status: 'closed', paymentMethod: selectedPaymentMethod } : o)
-        setOrders([...dataManager.orders]);
+        refreshState();
         setSelectedOrder(null);
         setIsPaymentDialogOpen(false);
         setSelectedPaymentMethod(null);
@@ -153,7 +179,7 @@ export default function BillingStation() {
                 </CardContent>
             </Card>
 
-            <Dialog open={!!selectedOrder} onOpenChange={(isOpen) => {
+            <Dialog open={!!selectedOrder && !isOrderFormOpen} onOpenChange={(isOpen) => {
                 if (!isOpen) setSelectedOrder(null);
             }}>
                 <DialogContent className="max-w-md">
@@ -167,10 +193,13 @@ export default function BillingStation() {
                                     <PrintBill order={selectedOrder} />
                                 </div>
                             </div>
-                            <DialogFooter>
-                                <Button variant="outline" onClick={() => setSelectedOrder(null)}>Batal</Button>
-                                <Button variant="secondary" onClick={handlePrint}>Cetak Tagihan</Button>
-                                <Button onClick={handleOpenPaymentDialog}>Bayar & Tutup</Button>
+                            <DialogFooter className="justify-between">
+                                <Button variant="secondary" onClick={handleEditOrder}><Pencil className="mr-2 h-4 w-4" /> Edit Pesanan</Button>
+                                <div className='flex gap-2'>
+                                    <Button variant="outline" onClick={() => setSelectedOrder(null)}>Batal</Button>
+                                    <Button variant="outline" onClick={handlePrint}>Cetak</Button>
+                                    <Button onClick={handleOpenPaymentDialog}>Bayar</Button>
+                                </div>
                             </DialogFooter>
                         </>
                     )}
@@ -206,6 +235,19 @@ export default function BillingStation() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            {isOrderFormOpen && (
+                <OrderFormDialog
+                    isOpen={isOrderFormOpen}
+                    onOpenChange={setIsOrderFormOpen}
+                    orderToEdit={orderToEdit}
+                    tableName={orderToEdit?.table || null}
+                    onOrderUpdate={() => {
+                        refreshState();
+                    }}
+                />
+            )}
         </>
     );
 }
+
+    
