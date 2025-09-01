@@ -35,6 +35,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "../ui/checkbox";
 import { Label } from "../ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 
 const orderFormSchema = z.object({
@@ -447,7 +448,10 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                 return (
                     <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
                         <div>
-                            <p className="font-medium">{item.name} {item.itemType === 'steak' && <Badge variant="outline">Steak</Badge>}</p>
+                            <div className="flex items-center gap-2 font-medium">
+                                <span>{item.name}</span>
+                                {item.itemType === 'steak' && <Badge variant="outline">Steak</Badge>}
+                            </div>
                             <div className="flex items-center gap-2">
                                {isDiscount && (
                                  <p className="text-sm text-muted-foreground line-through">
