@@ -42,6 +42,7 @@ export type Order = {
   totalDiscount: number;
   createdAt: Date;
   reservationTime?: string;
+  reservationDateTime?: Date;
   mergedWith?: string[];
   notes?: string;
 };
@@ -193,7 +194,7 @@ class DataManager {
         this.userManager = new UserManager();
 
         this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
-            if (key === 'startDate' || key === 'endDate' || key === 'createdAt') {
+            if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'reservationDateTime') {
                 return new Date(value);
             }
             return value;
@@ -215,7 +216,7 @@ class DataManager {
         ];
         
         this.orders = JSON.parse(JSON.stringify(initialOrders), (key, value) => {
-            if (key === 'createdAt') {
+            if (key === 'createdAt' || key === 'reservationDateTime') {
                 return new Date(value);
             }
             return value;
@@ -261,7 +262,7 @@ class DataManager {
         this.orders = [];
         this.orderCounter = 1; // Reset order counter
         this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
-             if (key === 'startDate' || key === 'endDate' || key === 'createdAt') {
+             if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'reservationDateTime') {
                 return new Date(value);
             }
             return value;

@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   FileText,
   ShoppingCart,
+  CalendarClock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -38,9 +39,11 @@ const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }
   ],
   waitstaff: [
     { href: "/waitstaff", label: "Orders", icon: <ClipboardList className="w-5 h-5" /> },
+    { href: "/waitstaff/reservations", label: "Reservations", icon: <CalendarClock className="w-5 h-5" /> },
   ],
   cashier: [
     { href: "/cashier/billing", label: "Billing", icon: <Printer className="w-5 h-5" /> },
+    { href: "/cashier/reservations", label: "Reservations", icon: <CalendarClock className="w-5 h-5" /> },
     { href: "/cashier/reports", label: "Reports", icon: <BarChart3 className="w-5 h-5" /> },
   ],
   'stock-keeper': [
@@ -133,60 +136,67 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
   const currentNavItems = navItems[navRole] || [];
 
-  const NavContent = () => (
-    <>
-        <div className="p-4 py-6 border-b flex justify-center">
-            <div className="flex items-center gap-2">
-                <Utensils className="h-8 w-8 text-primary" />
-            </div>
-        </div>
-        <div className="flex flex-col items-center flex-grow p-4 space-y-2">
-            {currentNavItems.map((item) => {
-                const navButton = (
-                    <Button
-                        variant={pathname.startsWith(item.href) ? "secondary" : "ghost"}
-                        size="icon"
-                        className={`w-14 h-14 rounded-lg ${pathname.startsWith(item.href) ? 'bg-primary/20 text-primary' : ''}`}
-                        onClick={() => router.push(item.href)}
-                    >
-                        {item.icon}
-                    </Button>
-                );
+  const NavContent = () => {
+    const navItemsContent = currentNavItems.map((item) => {
+        const navButton = (
+          <Button
+            variant={pathname.startsWith(item.href) ? "secondary" : "ghost"}
+            size="icon"
+            className={`w-14 h-14 rounded-lg ${pathname.startsWith(item.href) ? 'bg-primary/20 text-primary' : ''}`}
+            onClick={() => router.push(item.href)}
+          >
+            {item.icon}
+          </Button>
+        );
 
-                if (isMobile) {
-                    return <Fragment key={item.href}>{navButton}</Fragment>;
-                }
+        if (isMobile) {
+            return <Fragment key={item.href}>{navButton}</Fragment>;
+        }
 
-                return (
-                    <Tooltip key={item.href}>
-                        <TooltipTrigger asChild>{navButton}</TooltipTrigger>
-                        <TooltipContent side="right">
-                            <p>{item.label}</p>
-                        </TooltipContent>
-                    </Tooltip>
-                );
-            })}
-        </div>
-        <div className="p-4 mt-auto">
-             {isMobile ? (
+        return (
+            <Tooltip key={item.href}>
+                <TooltipTrigger asChild>{navButton}</TooltipTrigger>
+                <TooltipContent side="right">
+                    <p>{item.label}</p>
+                </TooltipContent>
+            </Tooltip>
+        );
+    });
+
+    const logoutButton = isMobile ? (
+        <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
+            <LogOut className="w-5 h-5" />
+        </Button>
+    ) : (
+        <Tooltip>
+            <TooltipTrigger asChild>
                 <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
                     <LogOut className="w-5 h-5" />
                 </Button>
-            ) : (
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
-                            <LogOut className="w-5 h-5" />
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">
-                        <p>Logout</p>
-                    </TooltipContent>
-                </Tooltip>
-            )}
+            </TooltipTrigger>
+            <TooltipContent side="right">
+                <p>Logout</p>
+            </TooltipContent>
+        </Tooltip>
+    );
+
+    return (
+      <>
+        <div className="p-4 py-6 border-b flex justify-center">
+          <div className="flex items-center gap-2">
+            <Utensils className="h-8 w-8 text-primary" />
+          </div>
         </div>
-    </>
-  );
+        <div className="flex flex-col items-center flex-grow p-4 space-y-2">
+          {navItemsContent}
+        </div>
+        <div className="p-4 mt-auto">
+          {logoutButton}
+        </div>
+      </>
+    );
+  };
+
 
   return (
     <div className="flex h-screen bg-background text-foreground">
