@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -209,7 +210,7 @@ export default function MenuManager() {
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
@@ -217,7 +218,7 @@ export default function MenuManager() {
                   <FormItem><FormLabel>Category</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="price" render={({ field }) => (
                   <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" step="1000" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
@@ -270,7 +271,7 @@ export default function MenuManager() {
                             defaultMonth={field.value?.from}
                             selected={{from: field.value?.from!, to: field.value?.to}}
                             onSelect={(range) => field.onChange(range)}
-                            numberOfMonths={2}
+                            numberOfMonths={1}
                           />
                         </PopoverContent>
                       </Popover>
@@ -291,3 +292,4 @@ export default function MenuManager() {
     </Card>
   );
 }
+
