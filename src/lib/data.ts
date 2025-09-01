@@ -3,27 +3,63 @@
 import type { User } from './auth';
 
 export type MenuItemAvailability = "available" | "sold-out";
+export type MenuItemType = "standard" | "steak";
+export type SteakVariant = "alacarte" | "mukbang";
+export type SteakPricingMethod = "per_item" | "per_gram";
+export type CookingLevel = "rare" | "medium-rare" | "medium" | "medium-well" | "well-done";
 
-export type MenuItem = {
+export interface BaseMenuItem {
   id: string;
   name: string;
-  price: number;
   category: string;
-  stock: number;
   availability: MenuItemAvailability;
+  itemType: MenuItemType;
+}
+
+export interface StandardMenuItem extends BaseMenuItem {
+  itemType: "standard";
+  price: number;
+  stock: number;
   discount?: {
     percentage: number;
     startDate?: Date;
     endDate?: Date;
   };
-};
+}
+
+export interface SteakMenuItem extends BaseMenuItem {
+  itemType: "steak";
+  variant: SteakVariant;
+  pricingMethod: SteakPricingMethod;
+  pricePerGram?: number; // for premium/per_gram
+  price?: number; // for standard/per_item
+  sideDishCount: number;
+}
+
+export type MenuItem = StandardMenuItem | SteakMenuItem;
+
+export const steakSideDishes = [
+    { id: 'sd1', name: 'French Fries' },
+    { id: 'sd2', name: 'Mashed Potato' },
+    { id: 'sd3', name: 'Potato Wedges' },
+    { id: 'sd4', name: 'Sautéed Vegetables' },
+    { id: 'sd5', name: 'Corn on the Cob' },
+    { id: 'sd6', name: 'Mac and Cheese' },
+];
+
 
 export type OrderItem = {
+  id: string; // Unique ID for each item in the order
   menuItemId: string;
   quantity: number;
-  price: number; // Price after discount
-  originalPrice: number; // Original price before discount
+  price: number; // Price after discount and/or weight calculation
+  originalPrice: number; // Original price before any modifications
   discountAmount: number; // Total discount for this line item
+  notes?: string;
+  // Steak-specific details
+  cookingLevel?: CookingLevel;
+  sideDishes?: string[]; // Array of side dish names
+  weightGrams?: number; // For per_gram steaks
 };
 
 export type TableType = "standard" | "extra";
@@ -113,12 +149,12 @@ export type DailyReportData = {
 }
 
 const initialMenuItems: MenuItem[] = [
-    { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", stock: 20, availability: "available" },
-    { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", stock: 30, availability: "available" },
-    { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", stock: 15, availability: "available" },
-    { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", stock: 25, availability: "available" },
-    { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", stock: 50, availability: "available" },
-    { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", stock: 40, availability: "available", discount: {
+    { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", stock: 20, availability: "available", itemType: "standard" },
+    { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", stock: 30, availability: "available", itemType: "standard" },
+    { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", stock: 15, availability: "available", itemType: "standard" },
+    { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", stock: 25, availability: "available", itemType: "standard" },
+    { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", stock: 50, availability: "available", itemType: "standard" },
+    { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", stock: 40, availability: "available", itemType: "standard", discount: {
         percentage: 10,
         startDate: new Date(new Date().setDate(new Date().getDate() - 2)),
         endDate: new Date(new Date().setDate(new Date().getDate() + 5)),

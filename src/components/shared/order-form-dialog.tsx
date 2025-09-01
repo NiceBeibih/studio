@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -23,16 +24,17 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { PlusCircle, Trash, List, ShoppingCart, PercentCircle } from "lucide-react";
-import type { Order, MenuItem, OrderItem } from "@/lib/data";
-import { dataManager } from "@/lib/data";
+import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, MinusCircle, Plus, Minus } from "lucide-react";
+import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem } from "@/lib/data";
+import { dataManager, steakSideDishes } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "../ui/checkbox";
+import { Label } from "../ui/label";
 
 
 const orderFormSchema = z.object({
@@ -48,11 +50,18 @@ const orderFormSchema = z.object({
   path: ["customerPhone"],
 });
 
+const steakCustomizationSchema = z.object({
+    cookingLevel: z.enum(["rare", "medium-rare", "medium", "medium-well", "well-done"]),
+    sideDishes: z.array(z.string()),
+    weightGrams: z.coerce.number().optional(),
+    notes: z.string().optional(),
+});
+
+type SteakCustomizationValues = z.infer<typeof steakCustomizationSchema>;
 type OrderFormValues = z.infer<typeof orderFormSchema>;
+const TAX_RATE = 0.10;
 
-const TAX_RATE = 0.10; // 10%
-
-const isDiscountActive = (item: MenuItem) => {
+const isDiscountActive = (item: StandardMenuItem) => {
     if (!item.discount) return false;
     const now = new Date();
     const { startDate, endDate } = item.discount;
@@ -71,8 +80,10 @@ interface OrderFormDialogProps {
 }
 
 export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tableName, onOrderUpdate }: OrderFormDialogProps) {
-  const [menuItemsData, setMenuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
+  const [menuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
   const [currentOrderItems, setCurrentOrderItems] = useState<OrderItem[]>([]);
+  const [isSteakModalOpen, setIsSteakModalOpen] = useState(false);
+  const [selectedSteak, setSelectedSteak] = useState<SteakMenuItem | null>(null);
   const { toast } = useToast();
 
   const orderForm = useForm<OrderFormValues>({
@@ -87,8 +98,9 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
     },
   });
 
+  const steakForm = useForm<SteakCustomizationValues>();
+
   useEffect(() => {
-    // This effect syncs the form when an order is passed to be edited.
     if (isOpen && (orderToEdit || tableName)) {
         if (orderToEdit) {
             orderForm.reset({
@@ -97,7 +109,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
                 customerName: orderToEdit.customer.name,
                 customerPhone: orderToEdit.customer.phone || '',
                 customerLocation: orderToEdit.customer.location || '',
-                customerType: orderToET.customer.type || 'new',
+                customerType: orderToEdit.customer.type || 'new',
                 notes: orderToEdit.notes || '',
             });
             setCurrentOrderItems(orderToEdit.items);
@@ -117,44 +129,94 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
   }, [isOpen, orderToEdit, tableName, orderForm]);
 
   
-  const handleAddItem = (menuItemId: string) => {
-    const item = menuItemsData.find(m => m.id === menuItemId);
-    if (!item || item.availability === 'sold-out') {
-      toast({ title: "Item not available", description: `${item?.name || 'Item'} is currently sold out.`, variant: "destructive" });
+  const handleAddOrIncrementItem = (menuItem: MenuItem) => {
+    if (menuItem.availability === 'sold-out') {
+      toast({ title: "Item not available", description: `${menuItem.name} is currently sold out.`, variant: "destructive" });
+      return;
+    }
+    
+    if (menuItem.itemType === 'steak') {
+      setSelectedSteak(menuItem);
+      steakForm.reset({
+          cookingLevel: 'medium',
+          sideDishes: [],
+          notes: '',
+          weightGrams: menuItem.pricingMethod === 'per_gram' ? 200 : undefined
+      });
+      setIsSteakModalOpen(true);
       return;
     }
 
-    const discountActive = isDiscountActive(item);
-    const originalPrice = item.price;
-    const discountPercentage = discountActive ? (item.discount?.percentage ?? 0) : 0;
-    const priceAfterDiscount = originalPrice * (1 - discountPercentage / 100);
-    const discountAmount = originalPrice - priceAfterDiscount;
+    // Handle standard items
+    const existingItem = currentOrderItems.find(i => i.menuItemId === menuItem.id);
+    if (existingItem) {
+      // Just increment quantity
+      setCurrentOrderItems(prev => prev.map(i => i.menuItemId === menuItem.id ? { ...i, quantity: i.quantity + 1 } : i));
+    } else {
+      // Add new standard item
+      const discountActive = isDiscountActive(menuItem as StandardMenuItem);
+      const originalPrice = menuItem.price;
+      const discountPercentage = discountActive ? ((menuItem as StandardMenuItem).discount?.percentage ?? 0) : 0;
+      const priceAfterDiscount = originalPrice * (1 - discountPercentage / 100);
+      const discountAmount = originalPrice - priceAfterDiscount;
 
-
-    setCurrentOrderItems(prev => {
-        const existing = prev.find(i => i.menuItemId === menuItemId);
-        if (existing) {
-            return prev.map(i => i.menuItemId === menuItemId ? {...i, quantity: i.quantity + 1} : i);
-        }
-        return [...prev, { 
-            menuItemId, 
-            quantity: 1, 
-            price: priceAfterDiscount,
-            originalPrice: originalPrice,
-            discountAmount: discountAmount
-        }];
-    });
+      const newOrderItem: OrderItem = {
+        id: `orditem-${Date.now()}`,
+        menuItemId: menuItem.id,
+        quantity: 1,
+        price: priceAfterDiscount,
+        originalPrice,
+        discountAmount,
+      };
+      setCurrentOrderItems(prev => [...prev, newOrderItem]);
+    }
   };
 
-  const handleRemoveItem = (menuItemId: string) => {
+  const handleDecrementItem = (itemId: string) => {
      setCurrentOrderItems(prev => {
-        const existing = prev.find(i => i.menuItemId === menuItemId);
+        const existing = prev.find(i => i.id === itemId);
         if (existing && existing.quantity > 1) {
-            return prev.map(i => i.menuItemId === menuItemId ? {...i, quantity: i.quantity - 1} : i);
+            return prev.map(i => i.id === itemId ? {...i, quantity: i.quantity - 1} : i);
         }
-        return prev.filter(i => i.menuItemId !== menuItemId);
+        return prev.filter(i => i.id !== itemId);
      });
   }
+
+  const handleRemoveItem = (itemId: string) => {
+      setCurrentOrderItems(prev => prev.filter(i => i.id !== itemId));
+  }
+
+  const handleSteakSubmit = (data: SteakCustomizationValues) => {
+    if (!selectedSteak) return;
+    
+    let price = 0;
+    if (selectedSteak.pricingMethod === 'per_gram') {
+      if (!data.weightGrams || data.weightGrams <= 0) {
+        steakForm.setError("weightGrams", { type: "manual", message: "Weight must be positive."});
+        return;
+      }
+      price = (selectedSteak.pricePerGram || 0) * data.weightGrams;
+    } else {
+      price = selectedSteak.price || 0;
+    }
+
+    const newSteakOrderItem: OrderItem = {
+      id: `orditem-${Date.now()}`,
+      menuItemId: selectedSteak.id,
+      quantity: 1, // Each customized steak is a unique item in the order
+      price: price,
+      originalPrice: price,
+      discountAmount: 0, // Discounts handled separately if needed for steaks
+      cookingLevel: data.cookingLevel,
+      sideDishes: data.sideDishes,
+      weightGrams: data.weightGrams,
+      notes: data.notes
+    };
+
+    setCurrentOrderItems(prev => [...prev, newSteakOrderItem]);
+    setIsSteakModalOpen(false);
+    setSelectedSteak(null);
+  };
 
   const calculateTotals = () => {
     const subtotal = currentOrderItems.reduce((acc, item) => acc + item.originalPrice * item.quantity, 0);
@@ -167,11 +229,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
 
   const onOrderSubmit = (data: OrderFormValues) => {
     if (currentOrderItems.length === 0) {
-        toast({
-          title: "Empty Order",
-          description: "Please add at least one item to the order.",
-          variant: "destructive",
-        });
+        toast({ title: "Empty Order", description: "Please add at least one item to the order.", variant: "destructive" });
         return;
     }
     const { subtotal, totalDiscount, tax, total } = calculateTotals();
@@ -181,17 +239,9 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
             ...orderToEdit,
             pax: data.pax,
             status: 'open',
-            customer: {
-                name: data.customerName,
-                phone: data.customerPhone || '',
-                type: data.customerType,
-                location: data.customerLocation || ''
-            },
+            customer: { name: data.customerName, phone: data.customerPhone || '', type: data.customerType, location: data.customerLocation || '' },
             items: currentOrderItems,
-            subtotal,
-            totalDiscount,
-            tax,
-            total,
+            subtotal, totalDiscount, tax, total,
             notes: data.notes,
         };
         dataManager.orders = dataManager.orders.map(o => o.id === orderToEdit.id ? updatedOrder : o);
@@ -201,18 +251,10 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
             id: `ORD-${dataManager.orderCounter}`,
             table: data.table,
             pax: data.pax,
-            customer: {
-                name: data.customerName,
-                phone: data.customerPhone || '',
-                type: data.customerType,
-                location: data.customerLocation || ''
-            },
+            customer: { name: data.customerName, phone: data.customerPhone || '', type: data.customerType, location: data.customerLocation || '' },
             items: currentOrderItems,
             status: 'open',
-            subtotal,
-            totalDiscount,
-            tax,
-            total,
+            subtotal, totalDiscount, tax, total,
             createdAt: new Date(),
             notes: data.notes,
         };
@@ -226,13 +268,13 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
   };
   
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <>
+    <Dialog open={isOpen && !isSteakModalOpen} onOpenChange={onOpenChange}>
     <DialogContent className="max-w-4xl h-full md:h-[90vh] flex flex-col">
         <DialogHeader>
         <DialogTitle className="font-headline">{orderToEdit?.status === 'reserved' ? `Mulai Pesanan untuk ${orderToEdit.table}` : (orderToEdit ? `Edit Pesanan untuk ${orderToEdit.table}`: `Pesanan Baru untuk ${tableName}`)}</DialogTitle>
         </DialogHeader>
         <div className="grid md:grid-cols-2 gap-8 overflow-y-auto flex-1">
-        {/* Customer Details Form */}
         <ScrollArea className="pr-4">
             <h3 className="font-semibold font-headline text-lg border-b pb-2">Detail Pelanggan</h3>
                 <Form {...orderForm}>
@@ -266,26 +308,21 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
             </Form>
         </ScrollArea>
         
-        {/* Menu and Order Summary Section */}
         <div className="flex flex-col">
-            {/* Desktop View: Menu and Summary side-by-side (implicitly handled by grid) */}
-            {/* Mobile View: Tabs */}
-            <Tabs defaultValue="menu" className="flex flex-col flex-1 overflow-hidden md:hidden">
-                <TabsList className="w-full">
-                    <TabsTrigger value="menu" className="flex-1"><List className="mr-2"/>Menu</TabsTrigger>
-                    <TabsTrigger value="summary" className="flex-1"><ShoppingCart className="mr-2"/>Pesanan ({currentOrderItems.reduce((acc, item) => acc + item.quantity, 0)})</TabsTrigger>
+            <Tabs defaultValue="menu" className="flex flex-col flex-1 overflow-hidden">
+                <TabsList className="w-full grid grid-cols-2">
+                    <TabsTrigger value="menu"><List className="mr-2"/>Menu</TabsTrigger>
+                    <TabsTrigger value="summary"><ShoppingCart className="mr-2"/>Pesanan ({currentOrderItems.reduce((acc, item) => acc + item.quantity, 0)})</TabsTrigger>
                 </TabsList>
                 <TabsContent value="menu" className="flex-1 overflow-y-auto mt-2">
-                    <MenuItemsList menuItems={menuItemsData} onAddItem={handleAddItem} />
+                    <MenuItemsList menuItems={menuItemsData} onAddItem={handleAddOrIncrementItem} />
                 </TabsContent>
                 <TabsContent value="summary" className="flex-1 flex flex-col overflow-y-auto mt-2">
                     <OrderSummary 
-                        editingOrder={orderToEdit} 
                         orderItems={currentOrderItems} 
                         menuItems={menuItemsData}
-                        onAddItem={handleAddItem}
                         onRemoveItem={handleRemoveItem}
-                        setCurrentOrderItems={setCurrentOrderItems}
+                        onDecrementItem={handleDecrementItem}
                         subtotal={calculateTotals().subtotal}
                         totalDiscount={calculateTotals().totalDiscount}
                         tax={calculateTotals().tax}
@@ -293,30 +330,6 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
                     />
                 </TabsContent>
             </Tabs>
-            
-            {/* Desktop View */}
-            <div className="hidden md:flex flex-col flex-1 overflow-hidden space-y-4">
-                <div className="border-b pb-2">
-                <h3 className="font-semibold font-headline text-lg">Menu</h3>
-                </div>
-                <ScrollArea className="flex-1">
-                <MenuItemsList menuItems={menuItemsData} onAddItem={handleAddItem} />
-                </ScrollArea>
-                <div className="pt-4 border-t">
-                    <OrderSummary 
-                        editingOrder={orderToEdit} 
-                        orderItems={currentOrderItems} 
-                        menuItems={menuItemsData}
-                        onAddItem={handleAddItem}
-                        onRemoveItem={handleRemoveItem}
-                        setCurrentOrderItems={setCurrentOrderItems}
-                        subtotal={calculateTotals().subtotal}
-                        totalDiscount={calculateTotals().totalDiscount}
-                        tax={calculateTotals().tax}
-                        total={calculateTotals().total}
-                    />
-                </div>
-            </div>
         </div>
         </div>
         <DialogFooter>
@@ -325,30 +338,124 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
         </DialogFooter>
     </DialogContent>
     </Dialog>
+
+    <Dialog open={isSteakModalOpen} onOpenChange={setIsSteakModalOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Sesuaikan Pesanan Steak</DialogTitle>
+                <DialogDescription>{selectedSteak?.name}</DialogDescription>
+            </DialogHeader>
+            <Form {...steakForm}>
+                <form id="steak-form" onSubmit={steakForm.handleSubmit(handleSteakSubmit)} className="space-y-4 py-4">
+                    <FormField control={steakForm.control} name="cookingLevel" render={({ field }) => (
+                        <FormItem><FormLabel>Tingkat Kematangan</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
+                            <SelectValue placeholder="Pilih tingkat kematangan..." />
+                        </SelectTrigger></FormControl>
+                        <SelectContent>
+                            <SelectItem value="rare">Rare</SelectItem>
+                            <SelectItem value="medium-rare">Medium Rare</SelectItem>
+                            <SelectItem value="medium">Medium</SelectItem>
+                            <SelectItem value="medium-well">Medium Well</SelectItem>
+                            <SelectItem value="well-done">Well Done</SelectItem>
+                        </SelectContent>
+                        </Select><FormMessage />
+                        </FormItem>
+                    )} />
+
+                    {selectedSteak?.pricingMethod === 'per_gram' && (
+                        <FormField control={steakForm.control} name="weightGrams" render={({ field }) => (
+                            <FormItem><FormLabel>Berat (gram)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                    )}
+
+                    <FormField control={steakForm.control} name="sideDishes" render={() => (
+                        <FormItem>
+                            <div className="mb-4">
+                                <FormLabel>Lauk Pendamping</FormLabel>
+                                <FormDescription>Pilih hingga {selectedSteak?.sideDishCount} item.</FormDescription>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                            {steakSideDishes.map((item) => (
+                                <FormField key={item.id} control={steakForm.control} name="sideDishes" render={({ field }) => (
+                                    <FormItem key={item.id} className="flex flex-row items-start space-x-3 space-y-0">
+                                    <FormControl>
+                                        <Checkbox
+                                            checked={field.value?.includes(item.name)}
+                                            onCheckedChange={(checked) => {
+                                                if (checked && field.value?.length === selectedSteak?.sideDishCount) {
+                                                    toast({title: "Peringatan", description: `Anda hanya dapat memilih ${selectedSteak.sideDishCount} lauk pendamping.`, variant: "destructive"});
+                                                    return;
+                                                }
+                                                return checked
+                                                ? field.onChange([...(field.value || []), item.name])
+                                                : field.onChange(field.value?.filter((value) => value !== item.name))
+                                            }}
+                                        />
+                                    </FormControl>
+                                    <FormLabel className="font-normal">{item.name}</FormLabel>
+                                    </FormItem>
+                                )} />
+                            ))}
+                            </div>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                    
+                    <FormField control={steakForm.control} name="notes" render={({ field }) => (
+                        <FormItem><FormLabel>Catatan (Opsional)</FormLabel><FormControl><Textarea {...field} placeholder="Cth: Tanpa garam" /></FormControl><FormMessage /></FormItem>
+                    )}/>
+                </form>
+            </Form>
+            <DialogFooter>
+                <Button variant="ghost" onClick={() => setIsSteakModalOpen(false)}>Batal</Button>
+                <Button type="submit" form="steak-form">Tambahkan ke Pesanan</Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+    </>
   );
 }
 
 
 // Extracted Menu List Component
-const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddItem: (id: string) => void}) => {
+const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddItem: (item: MenuItem) => void}) => {
     
     return (
         <div className="pr-2">
             {menuItems.map(item => {
-                const discountActive = isDiscountActive(item);
-                const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
+                let priceDisplay = '';
+                let isDiscount = false;
+                let originalPriceDisplay = '';
+
+                if (item.itemType === 'standard') {
+                    const discountActive = isDiscountActive(item);
+                    const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
+                    priceDisplay = `Rp${priceAfterDiscount.toLocaleString('id-ID')}`;
+                    if (discountActive) {
+                        isDiscount = true;
+                        originalPriceDisplay = `Rp${item.price.toLocaleString('id-ID')}`;
+                    }
+                } else if (item.itemType === 'steak') {
+                    if (item.pricingMethod === 'per_item') {
+                        priceDisplay = `Rp${item.price?.toLocaleString('id-ID')}`;
+                    } else {
+                        priceDisplay = `Rp${item.pricePerGram?.toLocaleString('id-ID')}/gr`;
+                    }
+                }
+
                 return (
                     <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
                         <div>
-                            <p className="font-medium">{item.name}</p>
+                            <p className="font-medium">{item.name} {item.itemType === 'steak' && <Badge variant="outline">Steak</Badge>}</p>
                             <div className="flex items-center gap-2">
-                               {discountActive && (
+                               {isDiscount && (
                                  <p className="text-sm text-muted-foreground line-through">
-                                    Rp{item.price.toLocaleString('id-ID')}
+                                    {originalPriceDisplay}
                                  </p>
                                )}
-                               <p className={cn("text-sm", discountActive ? "text-primary font-semibold" : "text-muted-foreground")}>
-                                    Rp{priceAfterDiscount.toLocaleString('id-ID')}
+                               <p className={cn("text-sm", isDiscount ? "text-primary font-semibold" : "text-muted-foreground")}>
+                                    {priceDisplay}
                                </p>
                             </div>
                         </div>
@@ -356,8 +463,9 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                             {item.availability === 'sold-out' ? (
                                 <Badge variant="destructive">Habis</Badge>
                             ) : (
-                                <Button size="sm" variant="outline" onClick={() => onAddItem(item.id)}>
-                                    <PlusCircle className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">Tambah</span>
+                                <Button size="sm" variant="outline" onClick={() => onAddItem(item)}>
+                                    {item.itemType === 'steak' ? <CookingPot className="h-4 w-4 md:mr-2"/> : <PlusCircle className="h-4 w-4 md:mr-2"/>}
+                                    <span className="hidden md:inline">{item.itemType === 'steak' ? 'Pilih' : 'Tambah'}</span>
                                 </Button>
                             )}
                         </div>
@@ -369,40 +477,46 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
 }
 
 // Extracted Order Summary Component
-const OrderSummary = ({ editingOrder, orderItems, menuItems, onAddItem, onRemoveItem, setCurrentOrderItems, subtotal, totalDiscount, tax, total }: {
-  editingOrder: Order | null,
+const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, subtotal, totalDiscount, tax, total }: {
   orderItems: OrderItem[],
   menuItems: MenuItem[],
-  onAddItem: (id: string) => void,
   onRemoveItem: (id: string) => void,
-  setCurrentOrderItems: React.Dispatch<React.SetStateAction<OrderItem[]>>,
+  onDecrementItem: (id: string) => void,
   subtotal: number,
   totalDiscount: number,
   tax: number,
   total: number
 }) => {
+    const { toast } = useToast();
 
     return (
         <div className="flex-1 flex flex-col pr-2">
             <h3 className="font-semibold font-headline text-lg">Ringkasan Pesanan</h3>
-            {editingOrder?.notes && (
-            <div className="text-sm text-muted-foreground p-2 bg-secondary rounded-md my-2">
-                <strong>Catatan Reservasi:</strong> {editingOrder.notes}
-            </div>
-            )}
             <ScrollArea className="flex-1">
             <div className="space-y-2 mt-2">
                 {orderItems.map(item => {
                     const menuItem = menuItems.find(m => m.id === item.menuItemId);
+                    const isSteak = menuItem?.itemType === 'steak';
+                    
                     return (
-                        <div key={item.menuItemId} className="flex justify-between items-center text-sm p-2 rounded-md hover:bg-secondary/50">
+                        <div key={item.id} className="flex justify-between items-center text-sm p-2 rounded-md hover:bg-secondary/50">
                             <div>
-                                <p>{menuItem?.name} x {item.quantity}</p>
-                                {item.discountAmount > 0 && (
+                                <p className="font-medium">{menuItem?.name} {isSteak ? `(x${item.quantity})` : `x ${item.quantity}`}</p>
+                                <div className="text-xs text-muted-foreground space-y-1 mt-1">
+                                  {isSteak && (
+                                      <>
+                                      <p>Tingkat Kematangan: <span className="font-semibold text-foreground">{item.cookingLevel}</span></p>
+                                      {item.weightGrams && <p>Berat: <span className="font-semibold text-foreground">{item.weightGrams} gr</span></p>}
+                                      {item.sideDishes && item.sideDishes.length > 0 && <p>Lauk: <span className="font-semibold text-foreground">{item.sideDishes.join(', ')}</span></p>}
+                                      {item.notes && <p>Catatan: <span className="font-semibold text-foreground">{item.notes}</span></p>}
+                                      </>
+                                  )}
+                                  {item.discountAmount > 0 && (
                                     <p className="text-xs text-primary flex items-center gap-1">
                                     <PercentCircle className="w-3 h-3"/> Diskon: Rp{(item.discountAmount * item.quantity).toLocaleString('id-ID')}
                                     </p>
-                                )}
+                                  )}
+                                </div>
                             </div>
                             <div className="flex items-center gap-2">
                             <div className="text-right">
@@ -411,14 +525,21 @@ const OrderSummary = ({ editingOrder, orderItems, menuItems, onAddItem, onRemove
                                 )}
                                 <p>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</p>
                             </div>
-                            <div className="flex flex-col">
-                                <button onClick={() => onAddItem(item.menuItemId)} className="h-5 w-5 flex items-center justify-center text-xs border rounded-full hover:bg-primary/20">+</button>
-                                <button onClick={() => onRemoveItem(item.menuItemId)} className="h-5 w-5 flex items-center justify-center text-xs border rounded-full hover:bg-destructive/20">-</button>
-                            </div>
-                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
-                                // This will remove all quantities of the item
-                                setCurrentOrderItems(orderItems.filter(i => i.menuItemId !== item.menuItemId));
-                            }}>
+                            {!isSteak ? (
+                                <div className="flex items-center border rounded-md">
+                                    <button onClick={() => onDecrementItem(item.id)} className="h-6 w-6 flex items-center justify-center text-xs hover:bg-destructive/20 rounded-l-md"><Minus className="w-3 h-3"/></button>
+                                    <span className="h-6 w-6 flex items-center justify-center text-xs border-x">{item.quantity}</span>
+                                    <button onClick={() => {
+                                        const standardItem = menuItem as StandardMenuItem;
+                                        if(item.quantity >= standardItem.stock) {
+                                            toast({ title: 'Stok tidak cukup', variant: 'destructive'});
+                                            return;
+                                        }
+                                        handleAddOrIncrementItem(menuItem!);
+                                    }} className="h-6 w-6 flex items-center justify-center text-xs hover:bg-primary/20 rounded-r-md"><Plus className="w-3 h-3"/></button>
+                                </div>
+                            ) : null }
+                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveItem(item.id)}>
                                 <Trash className="h-3 w-3 text-destructive" />
                             </Button>
                             </div>
@@ -450,6 +571,13 @@ const OrderSummary = ({ editingOrder, orderItems, menuItems, onAddItem, onRemove
             </div>
         </div>
     )
-};
 
-    
+    function handleAddOrIncrementItem(menuItem: MenuItem) {
+        if (menuItem.itemType === 'standard') {
+            const existingItem = orderItems.find(i => i.menuItemId === menuItem.id);
+            if (existingItem) {
+                onDecrementItem(existingItem.id); // This is a bit of a hack to reuse the increment logic.
+            }
+        }
+    }
+};

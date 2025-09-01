@@ -2,64 +2,71 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { PlusCircle, Trash, Pencil } from "lucide-react";
 import { format, parseISO } from "date-fns";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import type { MenuItem } from "@/lib/data";
+import type { MenuItem, StandardMenuItem, SteakMenuItem } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 
 const formSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(2, "Name must be at least 2 characters."),
   category: z.string().min(2, "Category is required."),
-  price: z.any().refine(val => !isNaN(parseFloat(String(val).replace(/,/g, ''))), {message: "Price must be a number."}).transform(val => parseFloat(String(val).replace(/,/g, ''))),
-  stock: z.coerce.number().int().nonnegative("Stock must be a non-negative integer."),
-  discountPercentage: z.any().refine(val => {
-    const num = parseFloat(String(val).replace('%', ''));
-    return val === null || val === undefined || val === '' || (!isNaN(num) && num >= 0 && num <= 100);
-  }, {message: "Discount must be between 0 and 100."}).transform(val => {
-      if (val === null || val === undefined || val === '') return null;
-      return parseFloat(String(val).replace('%', ''));
-  }).nullable(),
+  itemType: z.enum(["standard", "steak"]),
+  
+  // Standard item fields
+  price: z.any().optional(),
+  stock: z.any().optional(),
+  discountPercentage: z.any().optional(),
   discountStartDate: z.string().optional().nullable(),
   discountEndDate: z.string().optional().nullable(),
+  
+  // Steak item fields
+  variant: z.enum(["alacarte", "mukbang"]).optional(),
+  pricingMethod: z.enum(["per_item", "per_gram"]).optional(),
+  pricePerGram: z.any().optional(),
+  sideDishCount: z.any().optional(),
+}).superRefine((data, ctx) => {
+    if (data.itemType === 'standard') {
+        if (isNaN(parseFloat(String(data.price).replace(/,/g, '')))) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Price must be a number.", path: ['price'] });
+        }
+        if (isNaN(parseInt(String(data.stock), 10))) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Stock must be a valid number.", path: ['stock'] });
+        }
+    }
+    if (data.itemType === 'steak') {
+        if (!data.variant) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Steak variant is required.", path: ['variant'] });
+        }
+        if (!data.pricingMethod) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Pricing method is required.", path: ['pricingMethod'] });
+        }
+        if (data.pricingMethod === 'per_item' && isNaN(parseFloat(String(data.price).replace(/,/g, '')))) {
+             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Price must be a number.", path: ['price'] });
+        }
+        if (data.pricingMethod === 'per_gram' && isNaN(parseFloat(String(data.pricePerGram).replace(/,/g, '')))) {
+             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Price per gram must be a number.", path: ['pricePerGram'] });
+        }
+        if (isNaN(parseInt(String(data.sideDishCount), 10))) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Side dish count must be a number.", path: ['sideDishCount'] });
+        }
+    }
 });
+
 
 type MenuFormValues = z.infer<typeof formSchema>;
 
@@ -74,38 +81,62 @@ export default function MenuManager() {
     defaultValues: {
       name: "",
       category: "",
+      itemType: "standard",
       price: 0,
       stock: 0,
       discountPercentage: null,
       discountStartDate: "",
       discountEndDate: "",
+      sideDishCount: 2,
     },
   });
-  
+
+  const itemType = useWatch({ control: form.control, name: 'itemType' });
+  const pricingMethod = useWatch({ control: form.control, name: 'pricingMethod' });
+
   const refreshStateFromDataManager = () => {
       setItems([...dataManager.menuItems]);
   }
 
   const onSubmit = (data: MenuFormValues) => {
-    const hasDiscount = data.discountPercentage && data.discountPercentage > 0 && data.discountStartDate && data.discountEndDate;
+    let newMenuItem: MenuItem;
+    const id = data.id || `item-${Date.now()}`;
+    const availability = editingItem ? editingItem.availability : "available";
 
-    const newMenuItem: MenuItem = {
-      id: data.id || new Date().toISOString(),
-      name: data.name,
-      category: data.category,
-      price: data.price,
-      stock: data.stock,
-      availability: editingItem ? editingItem.availability : "available",
-      ...(hasDiscount
-        ? {
-            discount: {
-              percentage: data.discountPercentage!,
-              startDate: parseISO(data.discountStartDate!),
-              endDate: parseISO(data.discountEndDate!),
-            },
-          }
-        : {}),
-    };
+    if (data.itemType === 'steak') {
+      newMenuItem = {
+        id,
+        name: data.name,
+        category: data.category,
+        availability,
+        itemType: "steak",
+        variant: data.variant!,
+        pricingMethod: data.pricingMethod!,
+        sideDishCount: parseInt(String(data.sideDishCount), 10),
+        ...(data.pricingMethod === 'per_item' && { price: parseFloat(String(data.price).replace(/,/g, '')) }),
+        ...(data.pricingMethod === 'per_gram' && { pricePerGram: parseFloat(String(data.pricePerGram).replace(/,/g, '')) }),
+      };
+    } else { // Standard item
+      const hasDiscount = data.discountPercentage && data.discountPercentage > 0 && data.discountStartDate && data.discountEndDate;
+      newMenuItem = {
+        id,
+        name: data.name,
+        category: data.category,
+        availability,
+        itemType: "standard",
+        price: parseFloat(String(data.price).replace(/,/g, '')),
+        stock: parseInt(String(data.stock), 10),
+        ...(hasDiscount
+          ? {
+              discount: {
+                percentage: parseFloat(String(data.discountPercentage).replace('%', '')),
+                startDate: parseISO(data.discountStartDate!),
+                endDate: parseISO(data.discountEndDate!),
+              },
+            }
+          : {}),
+      };
+    }
 
     if (editingItem) {
       dataManager.menuItems = dataManager.menuItems.map((item) => (item.id === editingItem.id ? newMenuItem : item));
@@ -122,25 +153,42 @@ export default function MenuManager() {
   const handleOpenForm = (item: MenuItem | null = null) => {
     setEditingItem(item);
     if (item) {
-      form.reset({
+      const baseValues = {
         id: item.id,
         name: item.name,
         category: item.category,
-        price: item.price,
-        stock: item.stock,
-        discountPercentage: item.discount?.percentage,
-        discountStartDate: item.discount?.startDate ? format(item.discount.startDate, 'yyyy-MM-dd') : "",
-        discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-MM-dd') : "",
-      });
+        itemType: item.itemType,
+      };
+      if (item.itemType === 'steak') {
+        form.reset({
+          ...baseValues,
+          variant: item.variant,
+          pricingMethod: item.pricingMethod,
+          sideDishCount: item.sideDishCount,
+          price: item.pricingMethod === 'per_item' ? item.price : 0,
+          pricePerGram: item.pricingMethod === 'per_gram' ? item.pricePerGram : 0,
+        });
+      } else {
+        form.reset({
+          ...baseValues,
+          price: item.price,
+          stock: item.stock,
+          discountPercentage: item.discount?.percentage,
+          discountStartDate: item.discount?.startDate ? format(item.discount.startDate, 'yyyy-MM-dd') : "",
+          discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-MM-dd') : "",
+        });
+      }
     } else {
       form.reset({
         name: "",
         category: "",
+        itemType: "standard",
         price: 0,
         stock: 0,
         discountPercentage: null,
         discountStartDate: "",
         discountEndDate: "",
+        sideDishCount: 2,
       });
     }
     setIsFormOpen(true);
@@ -152,7 +200,6 @@ export default function MenuManager() {
     form.reset();
   };
 
-
   const handleDeleteItem = (id: string) => {
     dataManager.menuItems = dataManager.menuItems.filter((item) => item.id !== id);
     refreshStateFromDataManager();
@@ -161,21 +208,25 @@ export default function MenuManager() {
   
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Menu List</CardTitle>
-        <Button onClick={() => handleOpenForm()}>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Item
-        </Button>
+      <CardHeader>
+        <div className="flex justify-between items-start">
+            <div>
+                <CardTitle>Menu List</CardTitle>
+                <CardDescription>Manage all standard and steak menu items.</CardDescription>
+            </div>
+            <Button onClick={() => handleOpenForm()}>
+            <PlusCircle className="mr-2 h-4 w-4" /> Add Item
+            </Button>
+        </div>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>Category</TableHead>
+              <TableHead>Type</TableHead>
               <TableHead>Price</TableHead>
-              <TableHead className="hidden md:table-cell">Stock</TableHead>
-              <TableHead>Discount</TableHead>
+              <TableHead>Info</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -183,15 +234,17 @@ export default function MenuManager() {
             {items.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="font-medium">{item.name}</TableCell>
-                <TableCell>{item.category}</TableCell>
-                <TableCell>Rp{item.price.toLocaleString('id-ID')}</TableCell>
-                <TableCell className="hidden md:table-cell">{item.stock}</TableCell>
                 <TableCell>
-                  {item.discount ? (
-                     <Badge variant="secondary">{item.discount.percentage}% off</Badge>
-                  ) : (
-                    "N/A"
-                  )}
+                  <Badge variant={item.itemType === 'steak' ? 'default' : 'secondary'}>{item.itemType}</Badge>
+                </TableCell>
+                <TableCell>
+                  {item.itemType === 'standard' && `Rp${item.price.toLocaleString('id-ID')}`}
+                  {item.itemType === 'steak' && item.pricingMethod === 'per_item' && `Rp${item.price?.toLocaleString('id-ID')}`}
+                  {item.itemType === 'steak' && item.pricingMethod === 'per_gram' && `Rp${item.pricePerGram?.toLocaleString('id-ID')}/gr`}
+                </TableCell>
+                <TableCell>
+                  {item.itemType === 'standard' && `Stock: ${item.stock}`}
+                  {item.itemType === 'steak' && `${item.variant}, ${item.sideDishCount} side dishes`}
                 </TableCell>
                 <TableCell className="text-right">
                     <Button variant="ghost" size="icon" onClick={() => handleOpenForm(item)}>
@@ -211,9 +264,23 @@ export default function MenuManager() {
         <DialogContent className="sm:max-w-[625px]">
           <DialogHeader>
             <DialogTitle>{editingItem ? "Edit" : "Add"} Menu Item</DialogTitle>
+             <DialogDescription>Select the item type and fill in the details.</DialogDescription>
           </DialogHeader>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+               <FormField control={form.control} name="itemType" render={({ field }) => (
+                  <FormItem className="space-y-3">
+                    <FormLabel>Item Type</FormLabel>
+                    <FormControl>
+                      <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex space-x-4">
+                        <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="standard" /></FormControl><FormLabel className="font-normal">Standard</FormLabel></FormItem>
+                        <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="steak" /></FormControl><FormLabel className="font-normal">Steak</FormLabel></FormItem>
+                      </RadioGroup>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
@@ -222,61 +289,69 @@ export default function MenuManager() {
                   <FormItem><FormLabel>Category</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField control={form.control} name="price" render={({ field }) => (
-                  <FormItem><FormLabel>Price</FormLabel><FormControl><Input
-                    {...field}
-                    placeholder="e.g., 10,000"
-                    onChange={(e) => {
-                        const value = e.target.value.replace(/[^0-9]/g, '');
-                        if (value) {
-                            field.onChange(parseInt(value, 10).toLocaleString('id-ID'));
-                        } else {
-                            field.onChange('');
-                        }
-                    }}
-                    onBlur={(e) => {
-                      const value = e.target.value.replace(/,/g, '');
-                      field.onChange(value ? parseFloat(value).toLocaleString('id-ID') : '');
-                    }}
-                    value={field.value ? Number(String(field.value).replace(/,/g, '')).toLocaleString('id-ID') : ''}
-                   /></FormControl><FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="stock" render={({ field }) => (
-                  <FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
-              </div>
 
-              <div className="space-y-4 pt-4 border-t">
-                <h4 className="font-medium">Discount (Optional)</h4>
-                 <FormField control={form.control} name="discountPercentage" render={({ field }) => (
-                  <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input 
-                    {...field} 
-                    placeholder="e.g., 10" 
-                    value={field.value !== null && field.value !== undefined ? `${field.value}%` : ''}
-                    onChange={e => {
-                        const value = e.target.value.replace('%', '');
-                        if (value === '' || (/^\d+$/.test(value) && parseInt(value) >= 0 && parseInt(value) <= 100)) {
-                            field.onChange(value);
-                        }
-                    }}
-                    onBlur={e => {
-                        const value = e.target.value.replace('%','');
-                        if (value) {
-                            field.onChange(value);
-                        }
-                    }}
-                  /></FormControl><FormMessage /></FormItem>
-                )} />
+              {itemType === 'standard' && (
+                <>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="discountStartDate" render={({ field }) => (
-                        <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                    <FormField control={form.control} name="price" render={({ field }) => (
+                      <FormItem><FormLabel>Price</FormLabel><FormControl><Input {...field} placeholder="e.g., 50000" /></FormControl><FormMessage /></FormItem>
                     )} />
-                    <FormField control={form.control} name="discountEndDate" render={({ field }) => (
-                        <FormItem><FormLabel>End Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                    <FormField control={form.control} name="stock" render={({ field }) => (
+                      <FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                 </div>
-              </div>
+                <div className="space-y-4 pt-4 border-t">
+                    <h4 className="font-medium">Discount (Optional)</h4>
+                    <FormField control={form.control} name="discountPercentage" render={({ field }) => (
+                        <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input {...field} placeholder="e.g., 10" /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField control={form.control} name="discountStartDate" render={({ field }) => (
+                            <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="discountEndDate" render={({ field }) => (
+                            <FormItem><FormLabel>End Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                    </div>
+                </div>
+                </>
+              )}
+
+              {itemType === 'steak' && (
+                <div className="space-y-4 pt-4 border-t">
+                    <FormField control={form.control} name="variant" render={({ field }) => (
+                        <FormItem><FormLabel>Steak Variant</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
+                            <SelectValue placeholder="Select a variant" />
+                        </SelectTrigger></FormControl>
+                        <SelectContent><SelectItem value="alacarte">Ala Carte</SelectItem><SelectItem value="mukbang">Mukbang</SelectItem></SelectContent>
+                        </Select><FormMessage />
+                        </FormItem>
+                    )} />
+                    <FormField control={form.control} name="sideDishCount" render={({ field }) => (
+                        <FormItem><FormLabel>Included Side Dishes</FormLabel><FormControl><Input type="number" {...field} placeholder="e.g. 2" /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="pricingMethod" render={({ field }) => (
+                        <FormItem><FormLabel>Pricing Method</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
+                            <SelectValue placeholder="Select a pricing method" />
+                        </SelectTrigger></FormControl>
+                        <SelectContent><SelectItem value="per_item">Per Item</SelectItem><SelectItem value="per_gram">Per Gram (Premium)</SelectItem></SelectContent>
+                        </Select><FormMessage />
+                        </FormItem>
+                    )} />
+                    {pricingMethod === 'per_item' && (
+                        <FormField control={form.control} name="price" render={({ field }) => (
+                            <FormItem><FormLabel>Price</FormLabel><FormControl><Input {...field} placeholder="e.g. 150000" /></FormControl><FormMessage /></FormItem>
+                        )} />
+                    )}
+                    {pricingMethod === 'per_gram' && (
+                        <FormField control={form.control} name="pricePerGram" render={({ field }) => (
+                            <FormItem><FormLabel>Price per Gram</FormLabel><FormControl><Input {...field} placeholder="e.g. 1000" /></FormControl><FormMessage /></FormItem>
+                        )} />
+                    )}
+                </div>
+              )}
 
               <DialogFooter>
                 <Button type="button" variant="ghost" onClick={handleCloseForm}>Batal</Button>

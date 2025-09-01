@@ -24,7 +24,9 @@ const paymentMethodOptions: { value: PaymentMethod; label: string; icon: React.R
     { value: 'bank-transfer', label: 'Transfer Bank', icon: <Landmark className="w-5 h-5 mr-2" /> },
 ];
 
-const PrintBill = ({ order, paymentMethod }: { order: Order, paymentMethod?: PaymentMethod }) => (
+const PrintBill = ({ order, paymentMethod }: { order: Order, paymentMethod?: PaymentMethod }) => {
+    const menuItems = dataManager.menuItems;
+    return (
     <div className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
             <h1 className="text-2xl font-bold">IjoPOS</h1>
@@ -38,17 +40,33 @@ const PrintBill = ({ order, paymentMethod }: { order: Order, paymentMethod?: Pay
         <Separator className="my-4 bg-gray-300" />
         <ul>
             {order.items.map((item, index) => {
-                const menuItem = dataManager.menuItems.find(m => m.id === item.menuItemId);
+                const menuItem = menuItems.find(m => m.id === item.menuItemId);
                 const hasDiscount = item.discountAmount > 0;
                 return (
-                    <li key={`${item.menuItemId}-${index}`} className="py-1">
+                    <li key={`${item.menuItemId}-${index}`} className="py-2 border-b border-gray-200">
                         <div className="flex justify-between">
-                          <span>{menuItem?.name} x{item.quantity}</span>
+                          <span className="font-semibold">{menuItem?.name} x{item.quantity}</span>
                           <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
                         </div>
+                        {item.cookingLevel && (
+                             <div className="pl-4 text-xs text-gray-600">
+                                <span>Tingkat Kematangan: {item.cookingLevel}</span>
+                                {item.weightGrams && <span>, Berat: {item.weightGrams}gr</span>}
+                             </div>
+                        )}
+                        {item.sideDishes && item.sideDishes.length > 0 && (
+                            <div className="pl-4 text-xs text-gray-600">
+                                Lauk: {item.sideDishes.join(', ')}
+                            </div>
+                        )}
+                        {item.notes && (
+                             <div className="pl-4 text-xs text-gray-600">
+                                Catatan: {item.notes}
+                            </div>
+                        )}
                         {hasDiscount && (
-                            <div className="flex justify-between pl-4 text-xs text-gray-600">
-                                <span>(Harga asli: Rp{(item.originalPrice * item.quantity).toLocaleString('id-ID')})</span>
+                            <div className="flex justify-between pl-4 text-xs text-green-600">
+                                <span>(Diskon)</span>
                                 <span>-Rp{(item.discountAmount * item.quantity).toLocaleString('id-ID')}</span>
                             </div>
                         )}
@@ -86,7 +104,7 @@ const PrintBill = ({ order, paymentMethod }: { order: Order, paymentMethod?: Pay
             <p>Silakan datang kembali!</p>
         </div>
     </div>
-);
+)};
 
 export default function BillingStation() {
     const [orders, setOrders] = useState<Order[]>(dataManager.orders);
@@ -291,3 +309,4 @@ export default function BillingStation() {
 }
 
     
+
