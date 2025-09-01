@@ -282,97 +282,102 @@ export default function MenuManager() {
             <DialogTitle>{editingItem ? "Edit" : "Add"} Menu Item</DialogTitle>
              <DialogDescription>Select the item type and fill in the details.</DialogDescription>
           </DialogHeader>
-          <ScrollArea className="pr-4 -mr-6 flex-grow">
-            <div className="pr-6">
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} id="menu-item-form" className="space-y-4 py-4">
-                  <FormField control={form.control} name="itemType" render={({ field }) => (
-                      <FormItem className="space-y-3">
-                        <FormLabel>Item Type</FormLabel>
-                        <FormControl>
-                          <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex space-x-4">
-                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="standard" /></FormControl><FormLabel className="font-normal">Standard</FormLabel></FormItem>
-                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="steak" /></FormControl><FormLabel className="font-normal">Steak</FormLabel></FormItem>
-                          </RadioGroup>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
+          <div className="flex-grow overflow-hidden">
+            <ScrollArea className="h-full pr-6 -mr-6">
+              <div className="pr-6">
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} id="menu-item-form" className="space-y-4 py-4">
+                    <FormField control={form.control} name="itemType" render={({ field }) => (
+                        <FormItem className="space-y-3">
+                          <FormLabel>Item Type</FormLabel>
+                          <FormControl>
+                            <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex space-x-4">
+                              <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="standard" /></FormControl><FormLabel className="font-normal">Standard</FormLabel></FormItem>
+                              <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="steak" /></FormControl><FormLabel className="font-normal">Steak</FormLabel></FormItem>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="name" render={({ field }) => (
-                      <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="category" render={({ field }) => (
-                      <FormItem><FormLabel>Category</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                  </div>
-
-                  {itemType === 'standard' && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <FormField control={form.control} name="price" render={({ field }) => (
-                          <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="stock" render={({ field }) => (
-                          <FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0}/></FormControl><FormMessage /></FormItem>
-                        )} />
+                      <FormField control={form.control} name="name" render={({ field }) => (
+                        <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                      )} />
+                      <FormField control={form.control} name="category" render={({ field }) => (
+                        <FormItem><FormLabel>Category</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                      )} />
                     </div>
-                  )}
 
-                  {itemType === 'steak' && (
+                    {itemType === 'standard' && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <FormField control={form.control} name="price" render={({ field }) => (
+                            <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
+                          )} />
+                          <FormField control={form.control} name="stock" render={({ field }) => (
+                            <FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0}/></FormControl><FormMessage /></FormItem>
+                          )} />
+                      </div>
+                    )}
+
+                    {itemType === 'steak' && (
+                      <div className="space-y-4 pt-4 border-t">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField control={form.control} name="variant" render={({ field }) => (
+                                <FormItem><FormLabel>Steak Variant</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
+                                    <SelectValue placeholder="Select a variant" />
+                                </SelectTrigger></FormControl>
+                                <SelectContent><SelectItem value="alacarte">Ala Carte</SelectItem><SelectItem value="mukbang">Mukbang</SelectItem></SelectContent>
+                                </Select><FormMessage />
+                                </FormItem>
+                            )} />
+                            <FormField control={form.control} name="sideDishCount" render={({ field }) => (
+                                <FormItem><FormLabel>Included Side Dishes</FormLabel><FormControl><Input type="number" {...field} placeholder="e.g. 2" /></FormControl><FormMessage /></FormItem>
+                            )} />
+                          </div>
+
+                          <FormField control={form.control} name="pricingMethod" render={({ field }) => (
+                              <FormItem><FormLabel>Pricing Method</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
+                                  <SelectValue placeholder="Select a pricing method" />
+                              </SelectTrigger></FormControl>
+                              <SelectContent><SelectItem value="per_item">Per Item</SelectItem><SelectItem value="per_kg">Per Kg (Premium)</SelectItem></SelectContent>
+                              </Select><FormMessage />
+                              </FormItem>
+                          )} />
+                          {pricingMethod === 'per_item' && (
+                              <FormField control={form.control} name="price" render={({ field }) => (
+                                  <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
+                              )} />
+                          )}
+                          {pricingMethod === 'per_kg' && (
+                              <FormField control={form.control} name="pricePerKg" render={({ field }) => (
+                                  <FormItem><FormLabel>Price per Kg</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
+                              )} />
+                          )}
+                      </div>
+                    )}
+
                     <div className="space-y-4 pt-4 border-t">
-                        <FormField control={form.control} name="variant" render={({ field }) => (
-                            <FormItem><FormLabel>Steak Variant</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
-                                <SelectValue placeholder="Select a variant" />
-                            </SelectTrigger></FormControl>
-                            <SelectContent><SelectItem value="alacarte">Ala Carte</SelectItem><SelectItem value="mukbang">Mukbang</SelectItem></SelectContent>
-                            </Select><FormMessage />
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="sideDishCount" render={({ field }) => (
-                            <FormItem><FormLabel>Included Side Dishes</FormLabel><FormControl><Input type="number" {...field} placeholder="e.g. 2" /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="pricingMethod" render={({ field }) => (
-                            <FormItem><FormLabel>Pricing Method</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
-                                <SelectValue placeholder="Select a pricing method" />
-                            </SelectTrigger></FormControl>
-                            <SelectContent><SelectItem value="per_item">Per Item</SelectItem><SelectItem value="per_kg">Per Kg (Premium)</SelectItem></SelectContent>
-                            </Select><FormMessage />
-                            </FormItem>
-                        )} />
-                        {pricingMethod === 'per_item' && (
-                            <FormField control={form.control} name="price" render={({ field }) => (
-                                <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        )}
-                        {pricingMethod === 'per_kg' && (
-                            <FormField control={form.control} name="pricePerKg" render={({ field }) => (
-                                <FormItem><FormLabel>Price per Kg</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        )}
-                    </div>
-                  )}
-
-                  <div className="space-y-4 pt-4 border-t">
-                        <h4 className="font-medium">Discount (Optional)</h4>
-                        <FormField control={form.control} name="discountPercentage" render={({ field }) => (
-                            <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} placeholder="e.g., 10" /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField control={form.control} name="discountStartDate" render={({ field }) => (
-                                <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="discountEndDate" render={({ field }) => (
-                                <FormItem><FormLabel>End Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                        </div>
-                    </div>
-                </form>
-              </Form>
-            </div>
-          </ScrollArea>
+                          <h4 className="font-medium">Discount (Optional)</h4>
+                          <FormField control={form.control} name="discountPercentage" render={({ field }) => (
+                              <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} placeholder="e.g., 10" /></FormControl><FormMessage /></FormItem>
+                          )} />
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <FormField control={form.control} name="discountStartDate" render={({ field }) => (
+                                  <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                              )} />
+                              <FormField control={form.control} name="discountEndDate" render={({ field }) => (
+                                  <FormItem><FormLabel>End Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                              )} />
+                          </div>
+                      </div>
+                  </form>
+                </Form>
+              </div>
+            </ScrollArea>
+          </div>
           <DialogFooter className="mt-auto pt-4 border-t">
             <Button type="button" variant="ghost" onClick={handleCloseForm}>Batal</Button>
             <Button type="submit" form="menu-item-form">Simpan</Button>
