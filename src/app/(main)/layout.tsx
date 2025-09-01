@@ -182,11 +182,10 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
                 <Menu className="h-6 w-6" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-60 p-0 flex flex-col bg-card">
-              <div className="p-4 border-b">
+            <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
+              <div className="p-4 py-6 border-b flex justify-center">
                  <div className="flex items-center gap-2">
-                    <Utensils className="h-6 w-6 text-primary" />
-                    <span className="font-headline text-xl">SwiftPOS</span>
+                    <Utensils className="h-8 w-8 text-primary" />
                 </div>
               </div>
               <NavContent />
