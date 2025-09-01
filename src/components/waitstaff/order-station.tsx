@@ -219,33 +219,17 @@ export default function OrderStation() {
       toast({ title: "Error", description: "Destination table must have an active order.", variant: "destructive" });
       return;
     }
+    if (sourceOrder) {
+      toast({ title: "Error", description: "Source table must be empty.", variant: "destructive" });
+      return;
+    }
     if (mergeSourceTable === mergeDestTable) {
       toast({ title: "Error", description: "Source and destination tables cannot be the same.", variant: "destructive" });
       return;
     }
 
-    let mergedItems = [...destOrder.items];
-    const mergedWith = [...(destOrder.mergedWith || []), mergeSourceTable];
-
-    if (sourceOrder) {
-      // Merge items from source order
-      sourceOrder.items.forEach(sourceItem => {
-        const existingItem = mergedItems.find(destItem => destItem.menuItemId === sourceItem.menuItemId);
-        if (existingItem) {
-          existingItem.quantity += sourceItem.quantity;
-        } else {
-          mergedItems.push(sourceItem);
-        }
-      });
-      // Mark source order as closed
-      sourceOrder.status = 'closed';
-      sourceOrder.total = 0;
-    }
-    
     // Update destination order
-    destOrder.items = mergedItems;
-    destOrder.total = mergedItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    destOrder.mergedWith = mergedWith;
+    destOrder.mergedWith = [...(destOrder.mergedWith || []), mergeSourceTable];
 
     toast({ title: "Success", description: `Table ${mergeSourceTable} merged into ${mergeDestTable}` });
     
@@ -270,11 +254,14 @@ export default function OrderStation() {
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div>
-                  <Label htmlFor="merge-source-table">Meja Sumber (Yang akan digabung)</Label>
+                  <Label htmlFor="merge-source-table">Meja Sumber (Hanya meja kosong)</Label>
                   <Select onValueChange={setMergeSourceTable} value={mergeSourceTable}>
                     <SelectTrigger id="merge-source-table"><SelectValue placeholder="Pilih meja sumber..." /></SelectTrigger>
                     <SelectContent>
-                      {tables.filter(t => t.name !== mergeDestTable).map(t => <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>)}
+                      {tables
+                        .filter(t => !orders.some(o => o.table === t.name && o.status === 'open')) // Only empty tables
+                        .filter(t => t.name !== mergeDestTable) // Not the same as destination
+                        .map(t => <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -444,5 +431,3 @@ export default function OrderStation() {
     </>
   );
 }
-
-    
