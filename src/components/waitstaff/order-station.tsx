@@ -25,7 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, List, ShoppingCart, Users } from "lucide-react";
+import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, List, ShoppingCart, Users, PercentCircle } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -62,6 +62,16 @@ type OrderFormValues = z.infer<typeof orderFormSchema>;
 type ReservationFormValues = z.infer<typeof reservationFormSchema>;
 
 const TAX_RATE = 0.10; // 10%
+
+const isDiscountActive = (item: MenuItem) => {
+    if (!item.discount) return false;
+    const now = new Date();
+    const { startDate, endDate } = item.discount;
+    if (startDate && endDate) {
+        return now >= startDate && now <= endDate;
+    }
+    return true; // No date range means discount is always active
+}
 
 export default function OrderStation() {
   const [orders, setOrders] = useState<Order[]>(dataManager.orders);
@@ -150,12 +160,25 @@ export default function OrderStation() {
       return;
     }
 
+    const discountActive = isDiscountActive(item);
+    const originalPrice = item.price;
+    const discountPercentage = discountActive ? (item.discount?.percentage ?? 0) : 0;
+    const priceAfterDiscount = originalPrice * (1 - discountPercentage / 100);
+    const discountAmount = originalPrice - priceAfterDiscount;
+
+
     setCurrentOrderItems(prev => {
         const existing = prev.find(i => i.menuItemId === menuItemId);
         if (existing) {
             return prev.map(i => i.menuItemId === menuItemId ? {...i, quantity: i.quantity + 1} : i);
         }
-        return [...prev, { menuItemId, quantity: 1, price: item.price }];
+        return [...prev, { 
+            menuItemId, 
+            quantity: 1, 
+            price: priceAfterDiscount,
+            originalPrice: originalPrice,
+            discountAmount: discountAmount
+        }];
     });
   };
 
@@ -170,10 +193,12 @@ export default function OrderStation() {
   }
 
   const calculateTotals = () => {
-    const subtotal = currentOrderItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-    const tax = subtotal * TAX_RATE;
-    const total = subtotal + tax;
-    return { subtotal, tax, total };
+    const subtotal = currentOrderItems.reduce((acc, item) => acc + item.originalPrice * item.quantity, 0);
+    const totalDiscount = currentOrderItems.reduce((acc, item) => acc + item.discountAmount * item.quantity, 0);
+    const priceAfterDiscount = subtotal - totalDiscount;
+    const tax = priceAfterDiscount * TAX_RATE;
+    const total = priceAfterDiscount + tax;
+    return { subtotal, totalDiscount, tax, total };
   }
 
   const onOrderSubmit = (data: OrderFormValues) => {
@@ -185,7 +210,7 @@ export default function OrderStation() {
         });
         return;
     }
-    const { subtotal, tax, total } = calculateTotals();
+    const { subtotal, totalDiscount, tax, total } = calculateTotals();
 
     if (editingOrder) {
         const updatedOrder: Order = {
@@ -200,6 +225,7 @@ export default function OrderStation() {
             },
             items: currentOrderItems,
             subtotal,
+            totalDiscount,
             tax,
             total,
             notes: data.notes,
@@ -220,6 +246,7 @@ export default function OrderStation() {
             items: currentOrderItems,
             status: 'open',
             subtotal,
+            totalDiscount,
             tax,
             total,
             createdAt: new Date(),
@@ -248,6 +275,7 @@ export default function OrderStation() {
         subtotal: 0,
         tax: 0,
         total: 0,
+        totalDiscount: 0,
         createdAt: new Date(),
         notes: data.notes,
         mergedWith: mergedTables.length > 0 ? mergedTables : undefined,
@@ -545,7 +573,7 @@ export default function OrderStation() {
                 <Tabs defaultValue="menu" className="flex flex-col flex-1 overflow-hidden md:hidden">
                     <TabsList className="w-full">
                         <TabsTrigger value="menu" className="flex-1"><List className="mr-2"/>Menu</TabsTrigger>
-                        <TabsTrigger value="summary" className="flex-1"><ShoppingCart className="mr-2"/>Pesanan ({currentOrderItems.length})</TabsTrigger>
+                        <TabsTrigger value="summary" className="flex-1"><ShoppingCart className="mr-2"/>Pesanan ({currentOrderItems.reduce((acc, item) => acc + item.quantity, 0)})</TabsTrigger>
                     </TabsList>
                     <TabsContent value="menu" className="flex-1 overflow-y-auto mt-2">
                       <MenuItemsList menuItems={menuItemsData} onAddItem={handleAddItem} />
@@ -555,8 +583,10 @@ export default function OrderStation() {
                          editingOrder={editingOrder} 
                          orderItems={currentOrderItems} 
                          menuItems={menuItemsData}
+                         onAddItem={handleAddItem}
                          onRemoveItem={handleRemoveItem}
                          subtotal={calculateTotals().subtotal}
+                         totalDiscount={calculateTotals().totalDiscount}
                          tax={calculateTotals().tax}
                          total={calculateTotals().total}
                        />
@@ -576,8 +606,10 @@ export default function OrderStation() {
                          editingOrder={editingOrder} 
                          orderItems={currentOrderItems} 
                          menuItems={menuItemsData}
+                         onAddItem={handleAddItem}
                          onRemoveItem={handleRemoveItem}
                          subtotal={calculateTotals().subtotal}
+                         totalDiscount={calculateTotals().totalDiscount}
                          tax={calculateTotals().tax}
                          total={calculateTotals().total}
                        />
@@ -597,35 +629,53 @@ export default function OrderStation() {
 
 
 // Extracted Menu List Component
-const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddItem: (id: string) => void}) => (
-  <div className="pr-2">
-    {menuItems.map(item => (
-         <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
-             <div>
-                 <p className="font-medium">{item.name}</p>
-                 <p className="text-sm text-muted-foreground">Rp{item.price.toLocaleString('id-ID')}</p>
-             </div>
-             <div className="flex items-center gap-2">
-                {item.availability === 'sold-out' ? (
-                  <Badge variant="destructive">Habis</Badge>
-                ) : (
-                  <Button size="sm" variant="outline" onClick={() => onAddItem(item.id)}>
-                      <PlusCircle className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">Tambah</span>
-                  </Button>
-                )}
-             </div>
-         </div>
-     ))}
-  </div>
-);
+const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddItem: (id: string) => void}) => {
+    
+    return (
+        <div className="pr-2">
+            {menuItems.map(item => {
+                const discountActive = isDiscountActive(item);
+                const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
+                return (
+                    <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
+                        <div>
+                            <p className="font-medium">{item.name}</p>
+                            <div className="flex items-center gap-2">
+                               {discountActive && (
+                                 <p className="text-sm text-muted-foreground line-through">
+                                    Rp{item.price.toLocaleString('id-ID')}
+                                 </p>
+                               )}
+                               <p className={cn("text-sm", discountActive ? "text-primary font-semibold" : "text-muted-foreground")}>
+                                    Rp{priceAfterDiscount.toLocaleString('id-ID')}
+                               </p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {item.availability === 'sold-out' ? (
+                                <Badge variant="destructive">Habis</Badge>
+                            ) : (
+                                <Button size="sm" variant="outline" onClick={() => onAddItem(item.id)}>
+                                    <PlusCircle className="h-4 w-4 md:mr-2"/> <span className="hidden md:inline">Tambah</span>
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                )
+            })}
+        </div>
+    );
+}
 
 // Extracted Order Summary Component
-const OrderSummary = ({ editingOrder, orderItems, menuItems, onRemoveItem, subtotal, tax, total }: {
+const OrderSummary = ({ editingOrder, orderItems, menuItems, onAddItem, onRemoveItem, subtotal, totalDiscount, tax, total }: {
   editingOrder: Order | null,
   orderItems: OrderItem[],
   menuItems: MenuItem[],
+  onAddItem: (id: string) => void,
   onRemoveItem: (id: string) => void,
   subtotal: number,
+  totalDiscount: number,
   tax: number,
   total: number
 }) => (
@@ -641,11 +691,34 @@ const OrderSummary = ({ editingOrder, orderItems, menuItems, onRemoveItem, subto
         {orderItems.map(item => {
             const menuItem = menuItems.find(m => m.id === item.menuItemId);
             return (
-                <div key={item.menuItemId} className="flex justify-between items-center text-sm">
-                    <span>{menuItem?.name} x {item.quantity}</span>
+                <div key={item.menuItemId} className="flex justify-between items-center text-sm p-2 rounded-md hover:bg-secondary/50">
+                    <div>
+                        <p>{menuItem?.name} x {item.quantity}</p>
+                        {item.discountAmount > 0 && (
+                            <p className="text-xs text-primary flex items-center gap-1">
+                               <PercentCircle className="w-3 h-3"/> Diskon: Rp{(item.discountAmount * item.quantity).toLocaleString('id-ID')}
+                            </p>
+                        )}
+                    </div>
                     <div className="flex items-center gap-2">
-                      <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
-                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveItem(item.menuItemId)}><Trash className="h-3 w-3 text-destructive" /></Button>
+                      <div className="text-right">
+                         {item.discountAmount > 0 && (
+                            <p className="text-xs line-through text-muted-foreground">Rp{(item.originalPrice * item.quantity).toLocaleString('id-ID')}</p>
+                         )}
+                         <p>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</p>
+                      </div>
+                      <div className="flex flex-col">
+                        <button onClick={() => onAddItem(item.menuItemId)} className="h-5 w-5 flex items-center justify-center text-xs border rounded-full hover:bg-primary/20">+</button>
+                        <button onClick={() => onRemoveItem(item.menuItemId)} className="h-5 w-5 flex items-center justify-center text-xs border rounded-full hover:bg-destructive/20">-</button>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                          // This will remove all quantities of the item
+                          onRemoveItem(item.menuItemId); // first click
+                          const updatedItems = orderItems.filter(i => i.menuItemId !== item.menuItemId);
+                          setCurrentOrderItems(updatedItems);
+                      }}>
+                          <Trash className="h-3 w-3 text-destructive" />
+                      </Button>
                     </div>
                 </div>
             )
@@ -658,6 +731,12 @@ const OrderSummary = ({ editingOrder, orderItems, menuItems, onRemoveItem, subto
             <span>Subtotal:</span>
             <span>Rp{subtotal.toLocaleString('id-ID')}</span>
         </div>
+        {totalDiscount > 0 && (
+            <div className="flex justify-between text-primary">
+                <span>Total Diskon:</span>
+                <span>- Rp{totalDiscount.toLocaleString('id-ID')}</span>
+            </div>
+        )}
         <div className="flex justify-between">
             <span>Pajak (10%):</span>
             <span>Rp{tax.toLocaleString('id-ID')}</span>
@@ -669,6 +748,10 @@ const OrderSummary = ({ editingOrder, orderItems, menuItems, onRemoveItem, subto
       </div>
   </div>
 );
+
+// Add this function to the component scope to avoid passing it as a prop
+let setCurrentOrderItems: React.Dispatch<React.SetStateAction<OrderItem[]>> = () => {};
     
 
     
+

@@ -32,6 +32,7 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
             <div><strong>Total Revenue:</strong> Rp{report.totalRevenue.toLocaleString('id-ID')}</div>
             <div><strong>Total Transactions:</strong> {report.totalTransactions}</div>
             <div><strong>Total Pax:</strong> {report.totalPax}</div>
+            <div><strong>Total Discounts:</strong> Rp{report.totalDiscount.toLocaleString('id-ID')}</div>
         </div>
 
         <Separator className="my-4 bg-gray-300" />
@@ -85,6 +86,7 @@ export default function DailyReport() {
     const totalRevenue = useMemo(() => closedOrders.reduce((acc, order) => acc + order.total, 0), [closedOrders]);
     const totalTransactions = closedOrders.length;
     const totalPax = useMemo(() => closedOrders.reduce((acc, order) => acc + order.pax, 0), [closedOrders]);
+    const totalDiscount = useMemo(() => closedOrders.reduce((acc, order) => acc + order.totalDiscount, 0), [closedOrders]);
     const averageOrderValue = totalTransactions > 0 ? totalRevenue / totalTransactions : 0;
 
     const salesByHour = useMemo(() => {
@@ -107,10 +109,11 @@ export default function DailyReport() {
             totalRevenue,
             totalTransactions,
             totalPax,
+            totalDiscount,
             averageOrderValue,
             closedOrders
         };
-    }, [isCloseStoreDialogOpen, totalRevenue, totalTransactions, totalPax, averageOrderValue, closedOrders]);
+    }, [isCloseStoreDialogOpen, totalRevenue, totalTransactions, totalPax, totalDiscount, averageOrderValue, closedOrders]);
 
 
     const handlePrint = useReactToPrint({
@@ -238,8 +241,8 @@ export default function DailyReport() {
                     <CardContent><p className="text-3xl font-bold">{totalPax}</p></CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle>Rata-rata Nilai Pesanan</CardTitle></CardHeader>
-                    <CardContent><p className="text-3xl font-bold">Rp{averageOrderValue.toLocaleString('id-ID')}</p></CardContent>
+                    <CardHeader><CardTitle>Total Diskon Diberikan</CardTitle></CardHeader>
+                    <CardContent><p className="text-3xl font-bold">Rp{totalDiscount.toLocaleString('id-ID')}</p></CardContent>
                 </Card>
             </div>
             

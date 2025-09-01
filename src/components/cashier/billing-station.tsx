@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
-import type { Order, MenuItem } from '@/lib/data';
+import type { Order, MenuItem, OrderItem } from '@/lib/data';
 import { dataManager } from '@/lib/data';
 import { useReactToPrint } from 'react-to-print';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 
-const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }) => (
+const PrintBill = ({ order }: { order: Order }) => (
     <div className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
             <h1 className="text-2xl font-bold">SwiftPOS</h1>
@@ -23,11 +23,20 @@ const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
         <Separator className="my-4 bg-gray-300" />
         <ul>
             {order.items.map((item, index) => {
-                const menuItem = menuItems.find(m => m.id === item.menuItemId);
+                const menuItem = dataManager.menuItems.find(m => m.id === item.menuItemId);
+                const hasDiscount = item.discountAmount > 0;
                 return (
-                    <li key={`${item.menuItemId}-${index}`} className="flex justify-between py-1">
-                        <span>{menuItem?.name} x{item.quantity}</span>
-                        <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
+                    <li key={`${item.menuItemId}-${index}`} className="py-1">
+                        <div className="flex justify-between">
+                          <span>{menuItem?.name} x{item.quantity}</span>
+                          <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
+                        </div>
+                        {hasDiscount && (
+                            <div className="flex justify-between pl-4 text-xs text-gray-600">
+                                <span>(Harga asli: Rp{(item.originalPrice * item.quantity).toLocaleString('id-ID')})</span>
+                                <span>-Rp{(item.discountAmount * item.quantity).toLocaleString('id-ID')}</span>
+                            </div>
+                        )}
                     </li>
                 );
             })}
@@ -38,6 +47,12 @@ const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
                 <p>Subtotal</p>
                 <p>Rp{order.subtotal.toLocaleString('id-ID')}</p>
             </div>
+             {order.totalDiscount > 0 && (
+                <div className="flex justify-between text-green-600">
+                    <p>Total Diskon</p>
+                    <p>- Rp{order.totalDiscount.toLocaleString('id-ID')}</p>
+                </div>
+             )}
              <div className="flex justify-between">
                 <p>Pajak (10%)</p>
                 <p>Rp{order.tax.toLocaleString('id-ID')}</p>
@@ -55,7 +70,6 @@ const PrintBill = ({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
 
 export default function BillingStation() {
     const [orders, setOrders] = useState<Order[]>(dataManager.orders);
-    const [menuItems] = useState<MenuItem[]>(dataManager.menuItems);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     
     const billRef = useRef<HTMLDivElement>(null);
@@ -114,7 +128,7 @@ export default function BillingStation() {
                             </DialogHeader>
                             <div className="max-h-[60vh] overflow-y-auto p-1">
                                 <div ref={billRef}>
-                                    <PrintBill order={selectedOrder} menuItems={menuItems} />
+                                    <PrintBill order={selectedOrder} />
                                 </div>
                             </div>
                             <DialogFooter>

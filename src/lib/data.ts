@@ -19,7 +19,9 @@ export type MenuItem = {
 export type OrderItem = {
   menuItemId: string;
   quantity: number;
-  price: number;
+  price: number; // Price after discount
+  originalPrice: number; // Original price before discount
+  discountAmount: number; // Total discount for this line item
 };
 
 export type Order = {
@@ -37,6 +39,7 @@ export type Order = {
   subtotal: number;
   tax: number;
   total: number;
+  totalDiscount: number;
   createdAt: Date;
   mergedWith?: string[];
   notes?: string;
@@ -87,6 +90,7 @@ export type DailyReportData = {
     totalRevenue: number;
     totalTransactions: number;
     totalPax: number;
+    totalDiscount: number;
     averageOrderValue: number;
     closedOrders: Order[];
 }
@@ -111,13 +115,14 @@ const initialOrders: Order[] = [
     pax: 2,
     customer: { name: "John Doe", phone: "555-1234", type: "repeat", location: "City Center" },
     items: [
-      { menuItemId: "1", quantity: 1, price: 125000 },
-      { menuItemId: "5", quantity: 2, price: 25000 },
+      { menuItemId: "1", quantity: 1, price: 125000, originalPrice: 125000, discountAmount: 0 },
+      { menuItemId: "5", quantity: 2, price: 25000, originalPrice: 25000, discountAmount: 0 },
     ],
     status: "open",
     subtotal: 175000,
     tax: 17500,
     total: 192500,
+    totalDiscount: 0,
     createdAt: new Date(new Date().setHours(12, 30)),
   },
   {
@@ -125,11 +130,12 @@ const initialOrders: Order[] = [
     table: "Table 2",
     pax: 2,
     customer: { name: "Jane Smith", phone: "555-5678", type: "new", location: "Suburbs" },
-    items: [{ menuItemId: "3", quantity: 2, price: 110000 }],
+    items: [{ menuItemId: "3", quantity: 2, price: 110000, originalPrice: 110000, discountAmount: 0 }],
     status: "open",
     subtotal: 220000,
     tax: 22000,
     total: 242000,
+    totalDiscount: 0,
     createdAt: new Date(new Date().setHours(13, 15)),
   },
   {
@@ -138,13 +144,14 @@ const initialOrders: Order[] = [
     pax: 1,
     customer: { name: "Peter Jones", phone: "555-9999", type: "repeat", location: "Downtown" },
     items: [
-        { menuItemId: '2', quantity: 1, price: 75000 },
-        { menuItemId: '4', quantity: 1, price: 65000 },
+        { menuItemId: '2', quantity: 1, price: 75000, originalPrice: 75000, discountAmount: 0 },
+        { menuItemId: '4', quantity: 1, price: 65000, originalPrice: 65000, discountAmount: 0 },
     ],
     status: "closed",
     subtotal: 140000,
     tax: 14000,
     total: 154000,
+    totalDiscount: 0,
     createdAt: new Date(new Date().setHours(11, 45)),
   }
 ];
