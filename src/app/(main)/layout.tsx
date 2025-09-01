@@ -1,0 +1,154 @@
+"use client";
+
+import { useState, useEffect, type ReactNode } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import {
+  BarChart3,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Printer,
+  Utensils,
+  Warehouse,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+type Role = "admin" | "waitstaff" | "cashier" | null;
+
+const navItems: Record<NonNullable<Role>, { href: string; label: string; icon: ReactNode }[]> = {
+  admin: [
+    { href: "/admin", label: "Dashboard", icon: <LayoutDashboard className="w-5 h-5" /> },
+    { href: "/admin/menu", label: "Menu", icon: <Utensils className="w-5 h-5" /> },
+    { href: "/admin/inventory", label: "Inventory", icon: <Warehouse className="w-5 h-5" /> },
+  ],
+  waitstaff: [
+    { href: "/waitstaff", label: "Orders", icon: <ClipboardList className="w-5 h-5" /> },
+  ],
+  cashier: [
+    { href: "/cashier/billing", label: "Billing", icon: <Printer className="w-5 h-5" /> },
+    { href: "/cashier/reports", label: "Reports", icon: <BarChart3 className="w-5 h-5" /> },
+  ],
+};
+
+const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
+  const [userRole, setUserRole] = useState<Role>(null);
+  const [isMounted, setIsMounted] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setIsMounted(true);
+    const role = localStorage.getItem("userRole") as Role;
+    if (!role) {
+      router.replace("/");
+    } else {
+      setUserRole(role);
+      const allowedPaths = navItems[role].map((item) => item.href);
+      if (role === 'admin' && pathname === '/admin') allowedPaths.push('/admin');
+      if (role === 'waitstaff' && pathname === '/waitstaff') allowedPaths.push('/waitstaff');
+      if (role === 'cashier' && pathname === '/cashier') allowedPaths.push('/cashier', '/cashier/billing');
+
+      const isAllowed = pathname === `/${role}` || allowedPaths.some(p => pathname.startsWith(p) && (p !== `/${role}` || pathname === p));
+      
+      if (!isAllowed) {
+         router.replace(`/${role}`);
+      }
+    }
+  }, [router, pathname]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("userRole");
+    router.replace("/");
+  };
+
+  if (!isMounted || !userRole) {
+    return (
+        <div className="flex items-center justify-center h-screen bg-background">
+            <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-primary"></div>
+        </div>
+    );
+  }
+
+  const currentNavItems = navItems[userRole] || [];
+
+  const NavContent = () => (
+    <>
+      <div className="flex flex-col items-center flex-grow p-4 space-y-2">
+        {currentNavItems.map((item) => (
+          <TooltipProvider key={item.href}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant={pathname.startsWith(item.href) ? "secondary" : "ghost"}
+                  size="icon"
+                  className={`w-14 h-14 rounded-lg ${pathname.startsWith(item.href) ? 'bg-primary/20 text-primary' : ''}`}
+                  onClick={() => router.push(item.href)}
+                >
+                  {item.icon}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>{item.label}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ))}
+      </div>
+      <div className="p-4 mt-auto">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
+                <LogOut className="w-5 h-5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              <p>Logout</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex h-screen bg-background text-foreground">
+      <aside className="hidden md:flex flex-col items-center w-20 bg-card border-r border-border py-4">
+        <div className="mb-6">
+            <Utensils className="h-8 w-8 text-primary" />
+        </div>
+        <NavContent />
+      </aside>
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <header className="flex md:hidden items-center justify-between p-4 border-b border-border bg-card">
+          <div className="flex items-center gap-2">
+            <Utensils className="h-6 w-6 text-primary" />
+            <span className="font-headline text-xl">SwiftPOS</span>
+          </div>
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="icon">
+                <Menu className="h-6 w-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-60 p-0 flex flex-col bg-card">
+              <div className="p-4 border-b">
+                 <div className="flex items-center gap-2">
+                    <Utensils className="h-6 w-6 text-primary" />
+                    <span className="font-headline text-xl">SwiftPOS</span>
+                </div>
+              </div>
+              <NavContent />
+            </SheetContent>
+          </Sheet>
+        </header>
+        <main className="flex-1 overflow-y-auto p-4 md:p-8">{children}</main>
+      </div>
+    </div>
+  );
+};
+
+export default RoleBasedLayout;
