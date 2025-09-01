@@ -468,6 +468,11 @@ export default function OrderStation() {
           if (isMergedSource) return null;
 
           const status = order?.status; // 'open', 'reserved', or undefined
+          
+          let tableDisplayName = table.name;
+          if (order?.mergedWith && order.mergedWith.length > 0) {
+              tableDisplayName = [table.name, ...order.mergedWith].join(' & ');
+          }
 
           return (
             <button
@@ -493,9 +498,9 @@ export default function OrderStation() {
                 </Badge>
               )}
               <Utensils className="h-6 w-6 md:h-8 md:w-8 mb-2" />
-              <span className="font-bold font-headline text-base md:text-lg text-center">{table.name}</span>
+              <span className="font-bold font-headline text-base md:text-lg text-center">{tableDisplayName}</span>
                {status === 'open' && <span className="text-xs text-center flex items-center gap-1"><Users className="w-3 h-3"/>{order.pax} orang</span>}
-               {status === 'reserved' && <span className="text-xs text-center">{order.customer.name} ({order.pax} pax)</span>}
+               {status === 'reserved' && <span className="text-xs text-center text-accent">{order.customer.name} ({order.pax} pax)</span>}
             </button>
           );
         })}
@@ -762,6 +767,7 @@ let setCurrentOrderItems: React.Dispatch<React.SetStateAction<OrderItem[]>> = ()
     
 
     
+
 
 
 
