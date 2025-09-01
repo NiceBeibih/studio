@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { PlusCircle, ArrowRight, ArrowLeft, XCircle, Trash2, ShoppingCart } from "lucide-react";
@@ -56,8 +57,6 @@ export default function StockKeeperStation() {
   const [logs, setLogs] = useState<InventoryLog[]>([]);
   const [isLogFormOpen, setIsLogFormOpen] = useState(false);
   const [isPurchaseFormOpen, setIsPurchaseFormOpen] = useState(false);
-  const [purchaseItems, setPurchaseItems] = useState<PurchaseRequestItem[]>([]);
-
 
   const { toast } = useToast();
 
@@ -68,7 +67,12 @@ export default function StockKeeperStation() {
 
   const purchaseForm = useForm<PurchaseFormValues>({
       resolver: zodResolver(purchaseFormSchema),
-      defaultValues: { notes: "", items: [] },
+      defaultValues: { notes: "", items: [{ itemName: "", quantity: 1, unit: "" }] },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: purchaseForm.control,
+    name: "items",
   });
 
   useEffect(() => {
@@ -152,23 +156,9 @@ export default function StockKeeperStation() {
     dataManager.addPurchaseRequest(newRequest);
     toast({ title: "Success", description: "Purchase request submitted." });
     setIsPurchaseFormOpen(false);
-    purchaseForm.reset();
-    setPurchaseItems([]);
-  };
-
-  const addPurchaseItem = () => {
-    setPurchaseItems([...purchaseItems, { itemName: '', quantity: 1, unit: '', isCustom: true }]);
+    purchaseForm.reset({ items: [{ itemName: "", quantity: 1, unit: "" }] });
   };
   
-  const removePurchaseItem = (index: number) => {
-    const newItems = purchaseItems.filter((_, i) => i !== index);
-    setPurchaseItems(newItems);
-    purchaseForm.setValue('items', newItems);
-  };
-  
-  useEffect(() => {
-    purchaseForm.setValue('items', purchaseItems);
-  }, [purchaseItems, purchaseForm]);
 
   if (!category) {
     return <p>Loading or invalid role...</p>;
@@ -281,8 +271,8 @@ export default function StockKeeperStation() {
                     <Form {...purchaseForm}>
                         <form onSubmit={purchaseForm.handleSubmit(onPurchaseSubmit)} className="space-y-4">
                             <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
-                                {purchaseItems.map((item, index) => (
-                                    <div key={index} className="grid grid-cols-12 gap-2 items-end">
+                                {fields.map((field, index) => (
+                                    <div key={field.id} className="grid grid-cols-12 gap-2 items-end">
                                         <div className="col-span-5">
                                             <FormField
                                                 control={purchaseForm.control}
@@ -300,7 +290,7 @@ export default function StockKeeperStation() {
                                                 name={`items.${index}.quantity`}
                                                 render={({ field }) => <FormItem>
                                                     {index === 0 && <FormLabel>Qty</FormLabel>}
-                                                    <FormControl><Input type="number" {...field} /></FormControl>
+                                                    <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/></FormControl>
                                                     <FormMessage/>
                                                 </FormItem>}
                                             />
@@ -317,7 +307,7 @@ export default function StockKeeperStation() {
                                             />
                                         </div>
                                         <div className="col-span-1">
-                                            <Button type="button" variant="ghost" size="icon" onClick={() => removePurchaseItem(index)}>
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
                                                 <Trash2 className="h-4 w-4 text-destructive"/>
                                             </Button>
                                         </div>
@@ -325,7 +315,7 @@ export default function StockKeeperStation() {
                                 ))}
                             </div>
 
-                            <Button type="button" variant="outline" size="sm" onClick={addPurchaseItem}>
+                            <Button type="button" variant="outline" size="sm" onClick={() => append({ itemName: '', quantity: 1, unit: '' })}>
                                 <PlusCircle className="mr-2 h-4 w-4"/> Add Item
                             </Button>
 
@@ -386,3 +376,4 @@ export default function StockKeeperStation() {
     </div>
   );
 }
+
