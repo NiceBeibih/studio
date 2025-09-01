@@ -34,6 +34,8 @@ export type TableData = {
   type: TableType;
 }
 
+export type PaymentMethod = 'credit-card' | 'debit-card' | 'qris' | 'cash' | 'bank-transfer';
+
 export type Order = {
   id: string;
   table: string;
@@ -51,6 +53,7 @@ export type Order = {
   total: number;
   totalDiscount: number;
   createdAt: Date;
+  paymentMethod?: PaymentMethod;
   reservationTime?: string;
   reservationDateTime?: Date;
   mergedWith?: string[];
@@ -216,7 +219,7 @@ class DataManager {
         this.inventoryLogs = [];
         this.dailyReports = [];
         this.purchaseRequests = [];
-        this.orderCounter = this.orders.length + 1; // Initialize based on existing orders
+        this.orderCounter = this.orders.length + 1;
     }
 
     public static getInstance(): DataManager {

@@ -15,6 +15,15 @@ import { Separator } from '../ui/separator';
 import { generateDailySalesReport, type GenerateDailySalesReportOutput } from '@/ai/flows/generate-daily-sales-report';
 import { Textarea } from '../ui/textarea';
 import { Loader2 } from 'lucide-react';
+import { Badge } from '../ui/badge';
+
+const paymentMethodLabels: Record<string, string> = {
+    cash: 'Tunai',
+    'credit-card': 'Kartu Kredit',
+    'debit-card': 'Kartu Debit',
+    qris: 'QRIS',
+    'bank-transfer': 'Transfer Bank'
+}
 
 const ReportToPrint = ({ report }: { report: DailyReportData }) => (
     <div className="p-6 font-sans text-black bg-white">
@@ -45,6 +54,7 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
                     <th className="p-2">Order ID</th>
                     <th className="p-2">Table</th>
                     <th className="p-2">Pax</th>
+                    <th className="p-2">Payment</th>
                     <th className="p-2">Time</th>
                     <th className="p-2 text-right">Amount (Incl. Tax)</th>
                 </tr>
@@ -55,6 +65,7 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
                         <td className="p-2">{order.id}</td>
                         <td className="p-2">{order.table}</td>
                         <td className="p-2">{order.pax}</td>
+                        <td className="p-2">{order.paymentMethod ? paymentMethodLabels[order.paymentMethod] : 'N/A'}</td>
                         <td className="p-2">{new Date(order.createdAt).toLocaleTimeString()}</td>
                         <td className="p-2 text-right">Rp{order.total.toLocaleString('id-ID')}</td>
                     </tr>
@@ -289,7 +300,7 @@ export default function DailyReport() {
                             <TableRow>
                                 <TableHead>ID Pesanan</TableHead>
                                 <TableHead>Meja</TableHead>
-                                <TableHead>Pax</TableHead>
+                                <TableHead>Pembayaran</TableHead>
                                 <TableHead>Waktu</TableHead>
                                 <TableHead className="text-right">Jumlah</TableHead>
                             </TableRow>
@@ -299,7 +310,13 @@ export default function DailyReport() {
                                 <TableRow key={order.id}>
                                     <TableCell>{order.id}</TableCell>
                                     <TableCell>{order.table}</TableCell>
-                                    <TableCell>{order.pax}</TableCell>
+                                    <TableCell>
+                                        {order.paymentMethod ? (
+                                            <Badge variant="outline">{paymentMethodLabels[order.paymentMethod]}</Badge>
+                                        ) : (
+                                            'N/A'
+                                        )}
+                                    </TableCell>
                                     <TableCell>{new Date(order.createdAt).toLocaleTimeString()}</TableCell>
                                     <TableCell className="text-right font-medium">Rp{order.total.toLocaleString('id-ID')}</TableCell>
                                 </TableRow>

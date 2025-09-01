@@ -1,13 +1,25 @@
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
-import type { Order, MenuItem, OrderItem } from '@/lib/data';
+import type { Order, MenuItem, OrderItem, PaymentMethod } from '@/lib/data';
 import { dataManager } from '@/lib/data';
 import { useReactToPrint } from 'react-to-print';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Label } from '../ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { Banknote, CreditCard, Landmark, Smartphone } from 'lucide-react';
+
+const paymentMethodOptions: { value: PaymentMethod; label: string; icon: React.ReactNode }[] = [
+    { value: 'cash', label: 'Tunai', icon: <Banknote className="w-5 h-5 mr-2" /> },
+    { value: 'qris', label: 'QRIS', icon: <Smartphone className="w-5 h-5 mr-2" /> },
+    { value: 'credit-card', label: 'Kartu Kredit', icon: <CreditCard className="w-5 h-5 mr-2" /> },
+    { value: 'debit-card', label: 'Kartu Debit', icon: <CreditCard className="w-5 h-5 mr-2" /> },
+    { value: 'bank-transfer', label: 'Transfer Bank', icon: <Landmark className="w-5 h-5 mr-2" /> },
+];
 
 const PrintBill = ({ order }: { order: Order }) => (
     <div className="p-6 font-sans text-black bg-white">
@@ -71,6 +83,9 @@ const PrintBill = ({ order }: { order: Order }) => (
 export default function BillingStation() {
     const [orders, setOrders] = useState<Order[]>(dataManager.orders);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+    const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
+    const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
+    const { toast } = useToast();
     
     const billRef = useRef<HTMLDivElement>(null);
 
@@ -86,10 +101,29 @@ export default function BillingStation() {
         content: () => billRef.current,
     });
 
-    const handleCloseBill = (orderId: string) => {
-        dataManager.orders = dataManager.orders.map(o => o.id === orderId ? { ...o, status: 'closed' } : o)
+    const handleOpenPaymentDialog = () => {
+        if (!selectedOrder) return;
+        setIsPaymentDialogOpen(true);
+    };
+
+    const handleCloseBill = () => {
+        if (!selectedOrder || !selectedPaymentMethod) {
+            toast({
+                title: "Error",
+                description: "Silakan pilih metode pembayaran.",
+                variant: "destructive",
+            });
+            return;
+        }
+        dataManager.orders = dataManager.orders.map(o => o.id === selectedOrder.id ? { ...o, status: 'closed', paymentMethod: selectedPaymentMethod } : o)
         setOrders([...dataManager.orders]);
         setSelectedOrder(null);
+        setIsPaymentDialogOpen(false);
+        setSelectedPaymentMethod(null);
+        toast({
+            title: "Pembayaran Berhasil",
+            description: `Tagihan untuk meja ${selectedOrder.table} telah ditutup.`,
+        });
     };
 
     const openOrders = orders.filter(o => o.status === 'open');
@@ -119,7 +153,9 @@ export default function BillingStation() {
                 </CardContent>
             </Card>
 
-            <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
+            <Dialog open={!!selectedOrder} onOpenChange={(isOpen) => {
+                if (!isOpen) setSelectedOrder(null);
+            }}>
                 <DialogContent className="max-w-md">
                     {selectedOrder && (
                         <>
@@ -134,10 +170,40 @@ export default function BillingStation() {
                             <DialogFooter>
                                 <Button variant="outline" onClick={() => setSelectedOrder(null)}>Batal</Button>
                                 <Button variant="secondary" onClick={handlePrint}>Cetak Tagihan</Button>
-                                <Button onClick={() => handleCloseBill(selectedOrder.id)}>Bayar & Tutup</Button>
+                                <Button onClick={handleOpenPaymentDialog}>Bayar & Tutup</Button>
                             </DialogFooter>
                         </>
                     )}
+                </DialogContent>
+            </Dialog>
+
+             <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Pilih Metode Pembayaran</DialogTitle>
+                        <DialogDescription>
+                            Pilih metode yang digunakan pelanggan untuk membayar tagihan sebesar Rp{selectedOrder?.total.toLocaleString('id-ID')}.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <RadioGroup 
+                        className="py-4 grid grid-cols-2 gap-4" 
+                        onValueChange={(value) => setSelectedPaymentMethod(value as PaymentMethod)}
+                        value={selectedPaymentMethod ?? undefined}
+                    >
+                        {paymentMethodOptions.map((option) => (
+                           <Label key={option.value} htmlFor={option.value} className="flex items-center space-x-2 border rounded-md p-3 hover:bg-accent cursor-pointer has-[:checked]:bg-accent has-[:checked]:border-primary">
+                                <RadioGroupItem value={option.value} id={option.value} />
+                                {option.icon}
+                                <span>{option.label}</span>
+                            </Label>
+                        ))}
+                    </RadioGroup>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setIsPaymentDialogOpen(false)}>Batal</Button>
+                        <Button onClick={handleCloseBill} disabled={!selectedPaymentMethod}>
+                            Konfirmasi Pembayaran
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </>
