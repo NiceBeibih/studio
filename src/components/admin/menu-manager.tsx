@@ -5,9 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { CalendarIcon, PlusCircle, Trash, Pencil } from "lucide-react";
-import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { PlusCircle, Trash, Pencil } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -40,8 +38,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
 import type { MenuItem } from "@/lib/data";
 import { dataManager } from "@/lib/data";
@@ -54,24 +50,6 @@ const formSchema = z.object({
   price: z.coerce.number().positive("Price must be a positive number."),
   stock: z.coerce.number().int().nonnegative("Stock must be a non-negative integer."),
   discountPercentage: z.coerce.number().min(0).max(100).optional().nullable(),
-  discountStartDate: z.date().optional(),
-  discountEndDate: z.date().optional(),
-}).refine(data => {
-    if (data.discountPercentage && (data.discountStartDate || data.discountEndDate)) {
-        return !!data.discountStartDate && !!data.discountEndDate;
-    }
-    return true;
-}, {
-    message: "Both start and end date are required for a discount",
-    path: ["discountStartDate"],
-}).refine(data => {
-    if(data.discountStartDate && data.discountEndDate) {
-        return data.discountEndDate >= data.discountStartDate;
-    }
-    return true;
-}, {
-    message: "End date must be after start date",
-    path: ["discountEndDate"],
 });
 
 type MenuFormValues = z.infer<typeof formSchema>;
@@ -105,12 +83,10 @@ export default function MenuManager() {
       price: data.price,
       stock: data.stock,
       availability: editingItem ? editingItem.availability : "available",
-      ...(data.discountPercentage && data.discountStartDate && data.discountEndDate
+      ...(data.discountPercentage
         ? {
             discount: {
               percentage: data.discountPercentage,
-              startDate: data.discountStartDate,
-              endDate: data.discountEndDate,
             },
           }
         : {}),
@@ -138,8 +114,6 @@ export default function MenuManager() {
         price: item.price,
         stock: item.stock,
         discountPercentage: item.discount?.percentage || 0,
-        discountStartDate: item.discount?.startDate,
-        discountEndDate: item.discount?.endDate
       });
     } else {
       form.reset({
@@ -148,8 +122,6 @@ export default function MenuManager() {
         price: 0,
         stock: 0,
         discountPercentage: 0,
-        discountStartDate: undefined,
-        discountEndDate: undefined,
       });
     }
     setIsFormOpen(true);
@@ -183,7 +155,7 @@ export default function MenuManager() {
               <TableHead>Name</TableHead>
               <TableHead>Category</TableHead>
               <TableHead>Price</TableHead>
-              <TableHead>Stock</TableHead>
+              <TableHead className="hidden md:table-cell">Stock</TableHead>
               <TableHead>Discount</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -194,7 +166,7 @@ export default function MenuManager() {
                 <TableCell className="font-medium">{item.name}</TableCell>
                 <TableCell>{item.category}</TableCell>
                 <TableCell>Rp{item.price.toLocaleString('id-ID')}</TableCell>
-                <TableCell>{item.stock}</TableCell>
+                <TableCell className="hidden md:table-cell">{item.stock}</TableCell>
                 <TableCell>
                   {item.discount ? (
                      <Badge variant="secondary">{item.discount.percentage}% off</Badge>
@@ -241,94 +213,10 @@ export default function MenuManager() {
               </div>
 
               <div className="space-y-2 pt-4 border-t">
-                <h4 className="font-medium">Time-limited Discount (Optional)</h4>
+                <h4 className="font-medium">Discount (Optional)</h4>
                  <FormField control={form.control} name="discountPercentage" render={({ field }) => (
                   <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" placeholder="e.g., 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                 )} />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="discountStartDate"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>Start Date</FormLabel>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  variant={"outline"}
-                                  className={cn(
-                                    "w-full pl-3 text-left font-normal",
-                                    !field.value && "text-muted-foreground"
-                                  )}
-                                >
-                                  {field.value ? (
-                                    format(field.value, "PPP")
-                                  ) : (
-                                    <span>Pick a date</span>
-                                  )}
-                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                              <Calendar
-                                mode="single"
-                                selected={field.value}
-                                onSelect={field.onChange}
-                                disabled={(date) =>
-                                  date < new Date(new Date().setHours(0,0,0,0))
-                                }
-                                initialFocus
-                              />
-                            </PopoverContent>
-                          </Popover>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                     <FormField
-                      control={form.control}
-                      name="discountEndDate"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                          <FormLabel>End Date</FormLabel>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <FormControl>
-                                <Button
-                                  variant={"outline"}
-                                  className={cn(
-                                    "w-full pl-3 text-left font-normal",
-                                    !field.value && "text-muted-foreground"
-                                  )}
-                                >
-                                  {field.value ? (
-                                    format(field.value, "PPP")
-                                  ) : (
-                                    <span>Pick a date</span>
-                                  )}
-                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                              <Calendar
-                                mode="single"
-                                selected={field.value}
-                                onSelect={field.onChange}
-                                disabled={(date) =>
-                                  date < (form.getValues("discountStartDate") || new Date(new Date().setHours(0,0,0,0)))
-                                }
-                                initialFocus
-                              />
-                            </PopoverContent>
-                          </Popover>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                </div>
               </div>
 
               <DialogFooter>

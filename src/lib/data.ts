@@ -11,8 +11,8 @@ export type MenuItem = {
   availability: MenuItemAvailability;
   discount?: {
     percentage: number;
-    startDate: Date;
-    endDate: Date;
+    startDate?: Date;
+    endDate?: Date;
   };
 };
 
