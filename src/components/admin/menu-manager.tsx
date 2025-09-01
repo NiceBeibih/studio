@@ -32,6 +32,8 @@ const formSchema = z.object({
   // Standard item fields
   price: z.any().optional(),
   stock: z.any().optional(),
+  
+  // Shared fields
   discountPercentage: z.any().optional(),
   discountStartDate: z.string().optional().nullable(),
   discountEndDate: z.string().optional().nullable(),
@@ -86,7 +88,7 @@ export default function MenuManager() {
       itemType: "standard",
       price: "0",
       stock: 0,
-      discountPercentage: null,
+      discountPercentage: "",
       discountStartDate: "",
       discountEndDate: "",
       sideDishCount: 2,
@@ -105,6 +107,16 @@ export default function MenuManager() {
     let newMenuItem: MenuItem;
     const id = data.id || `item-${Date.now()}`;
     const availability = editingItem ? editingItem.availability : "available";
+    const hasDiscount = data.discountPercentage && data.discountPercentage > 0 && data.discountStartDate && data.discountEndDate;
+    const discountPayload = hasDiscount
+          ? {
+              discount: {
+                percentage: parseFloat(String(data.discountPercentage).replace('%', '')),
+                startDate: parseISO(data.discountStartDate!),
+                endDate: parseISO(data.discountEndDate!),
+              },
+            }
+          : {};
 
     if (data.itemType === 'steak') {
       newMenuItem = {
@@ -118,9 +130,9 @@ export default function MenuManager() {
         sideDishCount: parseInt(String(data.sideDishCount), 10),
         ...(data.pricingMethod === 'per_item' && { price: parseFormattedNumber(String(data.price)) }),
         ...(data.pricingMethod === 'per_kg' && { pricePerKg: parseFormattedNumber(String(data.pricePerKg)) }),
+        ...discountPayload,
       };
     } else { // Standard item
-      const hasDiscount = data.discountPercentage && data.discountPercentage > 0 && data.discountStartDate && data.discountEndDate;
       newMenuItem = {
         id,
         name: data.name,
@@ -129,15 +141,7 @@ export default function MenuManager() {
         itemType: "standard",
         price: parseFormattedNumber(String(data.price)),
         stock: parseInt(String(data.stock), 10),
-        ...(hasDiscount
-          ? {
-              discount: {
-                percentage: parseFloat(String(data.discountPercentage).replace('%', '')),
-                startDate: parseISO(data.discountStartDate!),
-                endDate: parseISO(data.discountEndDate!),
-              },
-            }
-          : {}),
+        ...discountPayload,
       };
     }
 
@@ -161,6 +165,9 @@ export default function MenuManager() {
         name: item.name,
         category: item.category,
         itemType: item.itemType,
+        discountPercentage: item.discount?.percentage ?? '',
+        discountStartDate: item.discount?.startDate ? format(item.discount.startDate, 'yyyy-MM-dd') : "",
+        discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-MM-dd') : "",
       };
       if (item.itemType === 'steak') {
         form.reset({
@@ -170,15 +177,17 @@ export default function MenuManager() {
           sideDishCount: item.sideDishCount,
           price: item.pricingMethod === 'per_item' ? formatNumber(item.price) : "0",
           pricePerKg: item.pricingMethod === 'per_kg' ? formatNumber(item.pricePerKg) : "0",
+          stock: 0, // Reset stock for steak
         });
       } else {
         form.reset({
           ...baseValues,
           price: formatNumber(item.price),
           stock: item.stock,
-          discountPercentage: item.discount?.percentage,
-          discountStartDate: item.discount?.startDate ? format(item.discount.startDate, 'yyyy-MM-dd') : "",
-          discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-MM-dd') : "",
+          variant: undefined, // Reset steak fields
+          pricingMethod: undefined,
+          sideDishCount: 2,
+          pricePerKg: "0",
         });
       }
     } else {
@@ -188,9 +197,11 @@ export default function MenuManager() {
         itemType: "standard",
         price: "0",
         stock: 0,
-        discountPercentage: null,
+        discountPercentage: "",
         discountStartDate: "",
         discountEndDate: "",
+        variant: undefined,
+        pricingMethod: undefined,
         sideDishCount: 2,
         pricePerKg: "0",
       });
@@ -295,7 +306,6 @@ export default function MenuManager() {
               </div>
 
               {itemType === 'standard' && (
-                <>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="price" render={({ field }) => (
                       <FormItem><FormLabel>Price</FormLabel><FormControl><Input {...field} placeholder="e.g., 50.000" onChange={e => field.onChange(formatNumber(e.target.value))} /></FormControl><FormMessage /></FormItem>
@@ -304,21 +314,6 @@ export default function MenuManager() {
                       <FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                 </div>
-                <div className="space-y-4 pt-4 border-t">
-                    <h4 className="font-medium">Discount (Optional)</h4>
-                    <FormField control={form.control} name="discountPercentage" render={({ field }) => (
-                        <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g., 10" /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <FormField control={form.control} name="discountStartDate" render={({ field }) => (
-                            <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name="discountEndDate" render={({ field }) => (
-                            <FormItem><FormLabel>End Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                    </div>
-                </div>
-                </>
               )}
 
               {itemType === 'steak' && (
@@ -356,6 +351,21 @@ export default function MenuManager() {
                     )}
                 </div>
               )}
+
+               <div className="space-y-4 pt-4 border-t">
+                    <h4 className="font-medium">Discount (Optional)</h4>
+                    <FormField control={form.control} name="discountPercentage" render={({ field }) => (
+                        <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g., 10" /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField control={form.control} name="discountStartDate" render={({ field }) => (
+                            <FormItem><FormLabel>Start Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={form.control} name="discountEndDate" render={({ field }) => (
+                            <FormItem><FormLabel>End Date</FormLabel><FormControl><Input type="date" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                    </div>
+                </div>
 
               <DialogFooter>
                 <Button type="button" variant="ghost" onClick={handleCloseForm}>Batal</Button>

@@ -1,6 +1,5 @@
 
 
-
 import type { User } from './auth';
 
 export type MenuItemAvailability = "available" | "sold-out";
@@ -35,6 +34,11 @@ export interface SteakMenuItem extends BaseMenuItem {
   pricePerKg?: number; // for premium/per_kg
   price?: number; // for standard/per_item
   sideDishCount: number;
+  discount?: {
+    percentage: number;
+    startDate?: Date;
+    endDate?: Date;
+  };
 }
 
 export type MenuItem = StandardMenuItem | SteakMenuItem;

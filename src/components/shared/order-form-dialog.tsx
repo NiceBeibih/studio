@@ -64,7 +64,7 @@ type SteakCustomizationValues = z.infer<typeof steakCustomizationSchema>;
 type OrderFormValues = z.infer<typeof orderFormSchema>;
 const TAX_RATE = 0.10;
 
-const isDiscountActive = (item: StandardMenuItem) => {
+const isDiscountActive = (item: MenuItem) => {
     if (!item.discount) return false;
     const now = new Date();
     const { startDate, endDate } = item.discount;
@@ -152,14 +152,14 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
     }
 
     // Handle standard items
-    const existingItem = currentOrderItems.find(i => i.menuItemId === menuItem.id);
+    const existingItem = currentOrderItems.find(i => i.menuItemId === menuItem.id && !i.cookingLevel); // Ensure it's not a steak
     if (existingItem) {
       // Just increment quantity
-      setCurrentOrderItems(prev => prev.map(i => i.menuItemId === menuItem.id ? { ...i, quantity: i.quantity + 1 } : i));
+      setCurrentOrderItems(prev => prev.map(i => i.id === existingItem.id ? { ...i, quantity: i.quantity + 1 } : i));
     } else {
       // Add new standard item
-      const discountActive = isDiscountActive(menuItem as StandardMenuItem);
-      const originalPrice = menuItem.price;
+      const discountActive = isDiscountActive(menuItem);
+      const originalPrice = (menuItem as StandardMenuItem).price;
       const discountPercentage = discountActive ? ((menuItem as StandardMenuItem).discount?.percentage ?? 0) : 0;
       const priceAfterDiscount = originalPrice * (1 - discountPercentage / 100);
       const discountAmount = originalPrice - priceAfterDiscount;
@@ -193,7 +193,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
   const handleSteakSubmit = (data: SteakCustomizationValues) => {
     if (!selectedSteak) return;
     
-    let price = 0;
+    let originalPrice = 0;
     const weightValue = parseFormattedNumber(String(data.weightKg));
 
     if (selectedSteak.pricingMethod === 'per_kg') {
@@ -201,18 +201,24 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
         steakForm.setError("weightKg", { type: "manual", message: "Weight must be positive."});
         return;
       }
-      price = (selectedSteak.pricePerKg || 0) * weightValue;
+      originalPrice = (selectedSteak.pricePerKg || 0) * weightValue;
     } else {
-      price = selectedSteak.price || 0;
+      originalPrice = selectedSteak.price || 0;
     }
+    
+    const discountActive = isDiscountActive(selectedSteak);
+    const discountPercentage = discountActive ? (selectedSteak.discount?.percentage ?? 0) : 0;
+    const priceAfterDiscount = originalPrice * (1 - discountPercentage / 100);
+    const discountAmount = originalPrice - priceAfterDiscount;
+
 
     const newSteakOrderItem: OrderItem = {
       id: `orditem-${Date.now()}`,
       menuItemId: selectedSteak.id,
       quantity: 1, // Each customized steak is a unique item in the order
-      price: price,
-      originalPrice: price,
-      discountAmount: 0, // Discounts handled separately if needed for steaks
+      price: priceAfterDiscount,
+      originalPrice: originalPrice,
+      discountAmount: discountAmount,
       cookingLevel: data.cookingLevel,
       sideDishes: data.sideDishes,
       weightKg: weightValue,
@@ -435,8 +441,9 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                 let isDiscount = false;
                 let originalPriceDisplay = '';
 
+                const discountActive = isDiscountActive(item);
+
                 if (item.itemType === 'standard') {
-                    const discountActive = isDiscountActive(item);
                     const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
                     priceDisplay = `Rp${formatNumber(priceAfterDiscount)}`;
                     if (discountActive) {
@@ -445,9 +452,18 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                     }
                 } else if (item.itemType === 'steak') {
                     if (item.pricingMethod === 'per_item') {
-                        priceDisplay = `Rp${formatNumber(item.price)}`;
+                        const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
+                        priceDisplay = `Rp${formatNumber(priceAfterDiscount)}`;
+                         if (discountActive) {
+                            isDiscount = true;
+                            originalPriceDisplay = `Rp${formatNumber(item.price)}`;
+                        }
                     } else {
                         priceDisplay = `Rp${formatNumber(item.pricePerKg)}/kg`;
+                        if(discountActive) {
+                             isDiscount = true;
+                             // No strikethrough for per kg, just show discount badge
+                        }
                     }
                 }
 
@@ -457,9 +473,10 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                             <div className="flex items-center gap-2 font-medium">
                                 <span>{item.name}</span>
                                 {item.itemType === 'steak' && <Badge variant="outline">Steak</Badge>}
+                                {isDiscount && <Badge variant="destructive">{item.discount?.percentage}%</Badge>}
                             </div>
                             <div className="flex items-center gap-2">
-                               {isDiscount && (
+                               {isDiscount && originalPriceDisplay && (
                                  <p className="text-sm text-muted-foreground line-through">
                                     {originalPriceDisplay}
                                  </p>
