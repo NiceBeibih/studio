@@ -225,7 +225,6 @@ export default function OrderStation() {
     }
 
     let mergedItems = [...destOrder.items];
-    let newCustomerName = destOrder.customer.name;
     const mergedWith = [...(destOrder.mergedWith || []), mergeSourceTable];
 
     if (sourceOrder) {
@@ -238,8 +237,6 @@ export default function OrderStation() {
           mergedItems.push(sourceItem);
         }
       });
-      // Combine customer names
-      newCustomerName = `${destOrder.customer.name} & ${sourceOrder.customer.name}`;
       // Mark source order as closed
       sourceOrder.status = 'closed';
       sourceOrder.total = 0;
@@ -248,7 +245,6 @@ export default function OrderStation() {
     // Update destination order
     destOrder.items = mergedItems;
     destOrder.total = mergedItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    destOrder.customer.name = newCustomerName;
     destOrder.mergedWith = mergedWith;
 
     toast({ title: "Success", description: `Table ${mergeSourceTable} merged into ${mergeDestTable}` });
@@ -448,3 +444,5 @@ export default function OrderStation() {
     </>
   );
 }
+
+    
