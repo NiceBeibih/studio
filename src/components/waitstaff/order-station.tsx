@@ -31,6 +31,7 @@ import {
 import { PlusCircle, Trash, Utensils } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { cn } from "@/lib/utils";
 
 const orderFormSchema = z.object({
   table: z.string().min(1),
