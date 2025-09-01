@@ -123,7 +123,10 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
   const currentNavItems = navItems[navRole] || [];
 
-  const NavContent = () => (
+  const NavContent = ({ isMobile = false }: { isMobile?: boolean }) => {
+    const Wrapper = isMobile ? React.Fragment : TooltipProvider;
+    
+    return (
     <>
       <div className="p-4 py-6 border-b flex justify-center">
           <div className="flex items-center gap-2">
@@ -132,7 +135,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
       </div>
       <div className="flex flex-col items-center flex-grow p-4 space-y-2">
         {currentNavItems.map((item) => (
-          <TooltipProvider key={item.href}>
+          <Wrapper key={item.href}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -148,11 +151,11 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
                 <p>{item.label}</p>
               </TooltipContent>
             </Tooltip>
-          </TooltipProvider>
+          </Wrapper>
         ))}
       </div>
       <div className="p-4 mt-auto">
-        <TooltipProvider>
+        <Wrapper>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
@@ -163,10 +166,10 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
               <p>Logout</p>
             </TooltipContent>
           </Tooltip>
-        </TooltipProvider>
+        </Wrapper>
       </div>
     </>
-  );
+  )};
 
   return (
     <div className="flex h-screen bg-background text-foreground">
@@ -178,7 +181,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
                 </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
-                    <NavContent />
+                    <NavContent isMobile={true} />
                 </SheetContent>
             </Sheet>
             <Utensils className="h-7 w-7 text-primary" />
@@ -186,44 +189,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex flex-col items-center w-20 bg-card border-r border-border py-4">
-            <div className="mb-6">
-                <Utensils className="h-8 w-8 text-primary" />
-            </div>
-            <div className="flex flex-col items-center flex-grow p-4 space-y-2">
-                {currentNavItems.map((item) => (
-                <TooltipProvider key={item.href}>
-                    <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button
-                        variant={pathname.startsWith(item.href) ? "secondary" : "ghost"}
-                        size="icon"
-                        className={`w-14 h-14 rounded-lg ${pathname.startsWith(item.href) ? 'bg-primary/20 text-primary' : ''}`}
-                        onClick={() => router.push(item.href)}
-                        >
-                        {item.icon}
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">
-                        <p>{item.label}</p>
-                    </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-                ))}
-            </div>
-            <div className="p-4 mt-auto">
-                <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
-                        <LogOut className="w-5 h-5" />
-                    </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">
-                    <p>Logout</p>
-                    </TooltipContent>
-                </Tooltip>
-                </TooltipProvider>
-            </div>
+            <NavContent />
         </aside>
       
         <main className="flex-1 overflow-y-auto p-4 pt-20 md:p-8 md:pt-8">{children}</main>
