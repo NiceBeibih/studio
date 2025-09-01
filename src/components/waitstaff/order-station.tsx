@@ -247,17 +247,19 @@ export default function OrderStation() {
       return;
     }
 
-    const sourceOrder = dataManager.orders.find(o => o.table === mergeSourceTable && o.status !== 'closed');
     const destOrder = dataManager.orders.find(o => o.table === mergeDestTable && o.status === 'open');
 
     if (!destOrder) {
       toast({ title: "Error", description: "Destination table must have an active order.", variant: "destructive" });
       return;
     }
-    if (sourceOrder) {
-      toast({ title: "Error", description: "Source table must be empty.", variant: "destructive" });
-      return;
+
+    const isSourceTableOccupied = dataManager.orders.some(o => o.table === mergeSourceTable && o.status !== 'closed');
+    if (isSourceTableOccupied) {
+        toast({ title: "Error", description: "Source table must be empty.", variant: "destructive" });
+        return;
     }
+
     if (mergeSourceTable === mergeDestTable) {
       toast({ title: "Error", description: "Source and destination tables cannot be the same.", variant: "destructive" });
       return;
