@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, type ReactNode } from "react";
@@ -124,6 +125,11 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
   const NavContent = () => (
     <>
+      <div className="p-4 py-6 border-b flex justify-center">
+          <div className="flex items-center gap-2">
+              <Utensils className="h-8 w-8 text-primary" />
+          </div>
+      </div>
       <div className="flex flex-col items-center flex-grow p-4 space-y-2">
         {currentNavItems.map((item) => (
           <TooltipProvider key={item.href}>
@@ -164,23 +170,18 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 
   return (
     <div className="flex h-screen bg-background text-foreground">
-        {/* Mobile Sidebar */}
-        <div className="md:hidden fixed top-4 left-4 z-50">
+        <div className="md:hidden fixed top-0 left-0 right-0 z-50 flex justify-between items-center p-4 bg-background/80 backdrop-blur-sm">
              <Sheet>
                 <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="shadow-lg">
+                <Button variant="outline" size="icon">
                     <Menu className="h-6 w-6" />
                 </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
-                    <div className="p-4 py-6 border-b flex justify-center">
-                        <div className="flex items-center gap-2">
-                            <Utensils className="h-8 w-8 text-primary" />
-                        </div>
-                    </div>
+                <SheetContent side="left" className="w-[12rem] p-0 flex flex-col bg-card">
                     <NavContent />
                 </SheetContent>
             </Sheet>
+            <Utensils className="h-7 w-7 text-primary" />
         </div>
 
         {/* Desktop Sidebar */}
@@ -188,10 +189,44 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
             <div className="mb-6">
                 <Utensils className="h-8 w-8 text-primary" />
             </div>
-            <NavContent />
+            <div className="flex flex-col items-center flex-grow p-4 space-y-2">
+                {currentNavItems.map((item) => (
+                <TooltipProvider key={item.href}>
+                    <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button
+                        variant={pathname.startsWith(item.href) ? "secondary" : "ghost"}
+                        size="icon"
+                        className={`w-14 h-14 rounded-lg ${pathname.startsWith(item.href) ? 'bg-primary/20 text-primary' : ''}`}
+                        onClick={() => router.push(item.href)}
+                        >
+                        {item.icon}
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                        <p>{item.label}</p>
+                    </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+                ))}
+            </div>
+            <div className="p-4 mt-auto">
+                <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" className="w-14 h-14 rounded-lg" onClick={handleLogout}>
+                        <LogOut className="w-5 h-5" />
+                    </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                    <p>Logout</p>
+                    </TooltipContent>
+                </Tooltip>
+                </TooltipProvider>
+            </div>
         </aside>
       
-        <main className="flex-1 overflow-y-auto p-4 md:p-8">{children}</main>
+        <main className="flex-1 overflow-y-auto p-4 pt-20 md:p-8 md:pt-8">{children}</main>
     </div>
   );
 };
