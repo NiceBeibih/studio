@@ -35,6 +35,7 @@ export type Order = {
   status: "open" | "closed";
   total: number;
   createdAt: Date;
+  mergedWith?: string[];
 };
 
 export type InventoryCategory = 'Kitchen' | 'Floor' | 'Facilities' | 'Factory';

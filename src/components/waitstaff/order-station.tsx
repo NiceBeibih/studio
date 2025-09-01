@@ -56,6 +56,7 @@ export default function OrderStation() {
   const [isMergeTableDialogOpen, setIsMergeTableDialogOpen] = useState(false);
   const [moveTargetTable, setMoveTargetTable] = useState('');
   const [mergeSourceTable, setMergeSourceTable] = useState('');
+  const [mergeDestTable, setMergeDestTable] = useState('');
   const [currentOrderItems, setCurrentOrderItems] = useState<OrderItem[]>([]);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
@@ -206,45 +207,56 @@ export default function OrderStation() {
   }
 
   const handleMergeTable = () => {
-    if (!editingOrder || !mergeSourceTable) {
+    if (!mergeSourceTable || !mergeDestTable) {
       toast({ title: "Error", description: "Source or destination table not specified.", variant: "destructive" });
       return;
     }
+
     const sourceOrder = dataManager.orders.find(o => o.table === mergeSourceTable && o.status === 'open');
-    if (!sourceOrder) {
-      toast({ title: "Error", description: "Source table has no open order.", variant: "destructive" });
+    const destOrder = dataManager.orders.find(o => o.table === mergeDestTable && o.status === 'open');
+
+    if (!destOrder) {
+      toast({ title: "Error", description: "Destination table must have an active order.", variant: "destructive" });
+      return;
+    }
+    if (mergeSourceTable === mergeDestTable) {
+      toast({ title: "Error", description: "Source and destination tables cannot be the same.", variant: "destructive" });
       return;
     }
 
-    const destinationOrder = editingOrder;
-    const mergedItems = [...destinationOrder.items];
+    let mergedItems = [...destOrder.items];
+    let newCustomerName = destOrder.customer.name;
+    const mergedWith = [...(destOrder.mergedWith || []), mergeSourceTable];
 
-    sourceOrder.items.forEach(sourceItem => {
-      const existingItem = mergedItems.find(destItem => destItem.menuItemId === sourceItem.menuItemId);
-      if (existingItem) {
-        existingItem.quantity += sourceItem.quantity;
-      } else {
-        mergedItems.push(sourceItem);
-      }
-    });
-
-    const updatedDestinationOrder: Order = {
-      ...destinationOrder,
-      items: mergedItems,
-      total: mergedItems.reduce((acc, item) => acc + (item.price * item.quantity), 0),
-    };
-
-    // Close source order and update destination order
-    dataManager.orders = dataManager.orders
-      .map(o => (o.id === sourceOrder.id ? { ...o, status: 'closed' as const, total: 0 } : o))
-      .map(o => (o.id === destinationOrder.id ? updatedDestinationOrder : o));
+    if (sourceOrder) {
+      // Merge items from source order
+      sourceOrder.items.forEach(sourceItem => {
+        const existingItem = mergedItems.find(destItem => destItem.menuItemId === sourceItem.menuItemId);
+        if (existingItem) {
+          existingItem.quantity += sourceItem.quantity;
+        } else {
+          mergedItems.push(sourceItem);
+        }
+      });
+      // Combine customer names
+      newCustomerName = `${destOrder.customer.name} & ${sourceOrder.customer.name}`;
+      // Mark source order as closed
+      sourceOrder.status = 'closed';
+      sourceOrder.total = 0;
+    }
     
-    toast({ title: "Success", description: `Table ${mergeSourceTable} merged into ${destinationOrder.table}` });
+    // Update destination order
+    destOrder.items = mergedItems;
+    destOrder.total = mergedItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+    destOrder.customer.name = newCustomerName;
+    destOrder.mergedWith = mergedWith;
+
+    toast({ title: "Success", description: `Table ${mergeSourceTable} merged into ${mergeDestTable}` });
     
     refreshStateFromDataManager();
     setIsMergeTableDialogOpen(false);
-    setIsOrderFormOpen(false);
-    setEditingOrder(null);
+    setMergeSourceTable('');
+    setMergeDestTable('');
   }
   
   return (
@@ -263,16 +275,16 @@ export default function OrderStation() {
               <div className="py-4 space-y-4">
                 <div>
                   <Label htmlFor="merge-source-table">Meja Sumber (Yang akan digabung)</Label>
-                  <Select onValueChange={setMergeSourceTable}>
+                  <Select onValueChange={setMergeSourceTable} value={mergeSourceTable}>
                     <SelectTrigger id="merge-source-table"><SelectValue placeholder="Pilih meja sumber..." /></SelectTrigger>
                     <SelectContent>
-                      {orders.filter(o => o.status === 'open').map(o => <SelectItem key={o.id} value={o.table}>{o.table}</SelectItem>)}
+                      {tables.filter(t => t.name !== mergeDestTable).map(t => <SelectItem key={t.id} value={t.name}>{t.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
                   <Label htmlFor="merge-dest-table">Meja Tujuan</Label>
-                  <Select onValueChange={(val) => setEditingOrder(orders.find(o => o.table === val && o.status === 'open') || null)}>
+                   <Select onValueChange={setMergeDestTable} value={mergeDestTable}>
                     <SelectTrigger id="merge-dest-table"><SelectValue placeholder="Pilih meja tujuan..." /></SelectTrigger>
                     <SelectContent>
                       {orders.filter(o => o.status === 'open' && o.table !== mergeSourceTable).map(o => <SelectItem key={o.id} value={o.table}>{o.table}</SelectItem>)}
@@ -282,25 +294,36 @@ export default function OrderStation() {
               </div>
               <DialogFooter>
                 <Button variant="ghost" onClick={() => setIsMergeTableDialogOpen(false)}>Batal</Button>
-                <Button onClick={handleMergeTable} disabled={!mergeSourceTable || !editingOrder}>Gabungkan</Button>
+                <Button onClick={handleMergeTable} disabled={!mergeSourceTable || !mergeDestTable}>Gabungkan</Button>
               </DialogFooter>
             </DialogContent>
         </Dialog>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
         {tables.map((table) => {
-          const isActive = orders.some((o) => o.table === table.name && o.status === "open");
+          const order = orders.find((o) => o.table === table.name && o.status === "open");
+          const isActive = !!order;
+          const isMerged = orders.some(o => o.mergedWith?.includes(table.name));
+          
+          if (isMerged) return null;
+
           return (
             <button
               key={table.id}
               onClick={() => openOrderForTable(table.name)}
               className={cn(
-                "p-4 rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all",
+                "p-4 rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all relative",
                 isActive
                   ? "bg-primary/20 border-primary text-primary"
                   : "bg-card hover:border-primary/50"
               )}
             >
+              {order?.mergedWith && order.mergedWith.length > 0 && (
+                <Badge variant="secondary" className="absolute top-2 right-2">
+                  <Merge className="w-3 h-3 mr-1" />
+                  {order.mergedWith.length + 1}
+                </Badge>
+              )}
               <Utensils className="h-8 w-8 mb-2" />
               <span className="font-bold font-headline text-lg">{table.name}</span>
             </button>
