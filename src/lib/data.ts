@@ -58,6 +58,67 @@ export type InventoryLog = {
     recordedBy: string; // username
 }
 
+export type DailyReportData = {
+    id: string;
+    date: string;
+    generatedAt: string;
+    generatedBy: string;
+    totalRevenue: number;
+    totalTransactions: number;
+    averageOrderValue: number;
+    closedOrders: Order[];
+}
+
+const initialMenuItems: MenuItem[] = [
+    { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", stock: 20, availability: "available" },
+    { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", stock: 30, availability: "available" },
+    { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", stock: 15, availability: "available" },
+    { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", stock: 25, availability: "available" },
+    { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", stock: 50, availability: "available" },
+    { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", stock: 40, availability: "available", discount: {
+        percentage: 10,
+        startDate: new Date(new Date().setDate(new Date().getDate() - 2)),
+        endDate: new Date(new Date().setDate(new Date().getDate() + 5)),
+    }},
+];
+
+const initialOrders: Order[] = [
+  {
+    id: "ORD001",
+    table: "Table 5",
+    customer: { name: "John Doe", phone: "555-1234", type: "repeat", location: "City Center" },
+    items: [
+      { menuItemId: "1", quantity: 1, price: 125000 },
+      { menuItemId: "5", quantity: 2, price: 25000 },
+    ],
+    status: "open",
+    total: 175000,
+    createdAt: new Date(new Date().setHours(12, 30)),
+  },
+  {
+    id: "ORD002",
+    table: "Table 2",
+    customer: { name: "Jane Smith", phone: "555-5678", type: "new", location: "Suburbs" },
+    items: [{ menuItemId: "3", quantity: 2, price: 110000 }],
+    status: "open",
+    total: 220000,
+    createdAt: new Date(new Date().setHours(13, 15)),
+  },
+  {
+    id: "ORD003",
+    table: "Takeaway",
+    customer: { name: "Peter Jones", phone: "555-9999", type: "repeat", location: "Downtown" },
+    items: [
+        { menuItemId: '2', quantity: 1, price: 75000 },
+        { menuItemId: '4', quantity: 1, price: 65000 },
+    ],
+    status: "closed",
+    total: 140000,
+    createdAt: new Date(new Date().setHours(11, 45)),
+  }
+];
+
+
 // In a real application, this data would be in a database.
 // For this demo, we'll manage it in-memory.
 class UserManager {
@@ -84,23 +145,13 @@ class DataManager {
     public orders: Order[];
     public tables: { id: string; name: string }[];
     public inventoryLogs: InventoryLog[];
+    public dailyReports: DailyReportData[];
     public userManager: UserManager;
 
     private constructor() {
         this.userManager = new UserManager();
 
-        this.menuItems = [
-            { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", stock: 20, availability: "available" },
-            { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", stock: 30, availability: "available" },
-            { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", stock: 15, availability: "available" },
-            { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", stock: 25, availability: "available" },
-            { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", stock: 50, availability: "available" },
-            { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", stock: 40, availability: "available", discount: {
-                percentage: 10,
-                startDate: new Date(new Date().setDate(new Date().getDate() - 2)),
-                endDate: new Date(new Date().setDate(new Date().getDate() + 5)),
-            }},
-        ];
+        this.menuItems = JSON.parse(JSON.stringify(initialMenuItems));
 
         this.inventoryItems = [
             // Kitchen
@@ -117,41 +168,7 @@ class DataManager {
             { id: 'pizza-dough', name: 'Pizza Dough', category: 'Factory', stock: 100, unit: 'portions' },
         ];
         
-        this.orders = [
-          {
-            id: "ORD001",
-            table: "Table 5",
-            customer: { name: "John Doe", phone: "555-1234", type: "repeat", location: "City Center" },
-            items: [
-              { menuItemId: "1", quantity: 1, price: 125000 },
-              { menuItemId: "5", quantity: 2, price: 25000 },
-            ],
-            status: "open",
-            total: 175000,
-            createdAt: new Date(new Date().setHours(12, 30)),
-          },
-          {
-            id: "ORD002",
-            table: "Table 2",
-            customer: { name: "Jane Smith", phone: "555-5678", type: "new", location: "Suburbs" },
-            items: [{ menuItemId: "3", quantity: 2, price: 110000 }],
-            status: "open",
-            total: 220000,
-            createdAt: new Date(new Date().setHours(13, 15)),
-          },
-          {
-            id: "ORD003",
-            table: "Takeaway",
-            customer: { name: "Peter Jones", phone: "555-9999", type: "repeat", location: "Downtown" },
-            items: [
-                { menuItemId: '2', quantity: 1, price: 75000 },
-                { menuItemId: '4', quantity: 1, price: 65000 },
-            ],
-            status: "closed",
-            total: 140000,
-            createdAt: new Date(new Date().setHours(11, 45)),
-          }
-        ];
+        this.orders = JSON.parse(JSON.stringify(initialOrders));
 
         this.tables = [
           { id: "1", name: "Table 1" },
@@ -169,6 +186,7 @@ class DataManager {
         ];
         
         this.inventoryLogs = [];
+        this.dailyReports = [];
     }
 
     public static getInstance(): DataManager {
@@ -176,6 +194,18 @@ class DataManager {
             DataManager.instance = new DataManager();
         }
         return DataManager.instance;
+    }
+    
+    public addDailyReport(report: DailyReportData) {
+        this.dailyReports.push(report);
+    }
+    
+    public resetDailyData() {
+        // Reset orders to a clean state, removing all transactions
+        this.orders = [];
+        this.menuItems = JSON.parse(JSON.stringify(initialMenuItems));
+        // You could also reset inventory logs if needed
+        // this.inventoryLogs = [];
     }
 }
 

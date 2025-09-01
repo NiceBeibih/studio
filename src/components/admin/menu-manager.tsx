@@ -48,9 +48,15 @@ const formSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(2, "Name must be at least 2 characters."),
   category: z.string().min(2, "Category is required."),
-  price: z.coerce.number().positive("Price must be a positive number."),
+  price: z.any().refine(val => !isNaN(parseFloat(String(val).replace(/,/g, ''))), {message: "Price must be a number."}).transform(val => parseFloat(String(val).replace(/,/g, ''))),
   stock: z.coerce.number().int().nonnegative("Stock must be a non-negative integer."),
-  discountPercentage: z.coerce.number().min(0).max(100).optional().nullable(),
+  discountPercentage: z.any().refine(val => {
+    const num = parseFloat(String(val).replace('%', ''));
+    return val === null || val === undefined || val === '' || (!isNaN(num) && num >= 0 && num <= 100);
+  }, {message: "Discount must be between 0 and 100."}).transform(val => {
+      if (val === null || val === undefined || val === '') return null;
+      return parseFloat(String(val).replace('%', ''));
+  }).nullable(),
   discountStartDate: z.string().optional().nullable(),
   discountEndDate: z.string().optional().nullable(),
 });
@@ -70,7 +76,7 @@ export default function MenuManager() {
       category: "",
       price: 0,
       stock: 0,
-      discountPercentage: 0,
+      discountPercentage: null,
       discountStartDate: "",
       discountEndDate: "",
     },
@@ -122,7 +128,7 @@ export default function MenuManager() {
         category: item.category,
         price: item.price,
         stock: item.stock,
-        discountPercentage: item.discount?.percentage || 0,
+        discountPercentage: item.discount?.percentage,
         discountStartDate: item.discount?.startDate ? format(item.discount.startDate, 'yyyy-MM-dd') : "",
         discountEndDate: item.discount?.endDate ? format(item.discount.endDate, 'yyyy-MM-dd') : "",
       });
@@ -132,7 +138,7 @@ export default function MenuManager() {
         category: "",
         price: 0,
         stock: 0,
-        discountPercentage: 0,
+        discountPercentage: null,
         discountStartDate: "",
         discountEndDate: "",
       });
@@ -218,7 +224,23 @@ export default function MenuManager() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="price" render={({ field }) => (
-                  <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" step="1000" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Price</FormLabel><FormControl><Input
+                    {...field}
+                    placeholder="e.g., 10,000"
+                    onChange={(e) => {
+                        const value = e.target.value.replace(/[^0-9]/g, '');
+                        if (value) {
+                            field.onChange(parseInt(value, 10).toLocaleString('id-ID'));
+                        } else {
+                            field.onChange('');
+                        }
+                    }}
+                    onBlur={(e) => {
+                      const value = e.target.value.replace(/,/g, '');
+                      field.onChange(value ? parseFloat(value).toLocaleString('id-ID') : '');
+                    }}
+                    value={field.value ? Number(String(field.value).replace(/,/g, '')).toLocaleString('id-ID') : ''}
+                   /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="stock" render={({ field }) => (
                   <FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
@@ -228,7 +250,23 @@ export default function MenuManager() {
               <div className="space-y-4 pt-4 border-t">
                 <h4 className="font-medium">Discount (Optional)</h4>
                  <FormField control={form.control} name="discountPercentage" render={({ field }) => (
-                  <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" placeholder="e.g., 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input 
+                    {...field} 
+                    placeholder="e.g., 10" 
+                    value={field.value !== null && field.value !== undefined ? `${field.value}%` : ''}
+                    onChange={e => {
+                        const value = e.target.value.replace('%', '');
+                        if (value === '' || (/^\d+$/.test(value) && parseInt(value) >= 0 && parseInt(value) <= 100)) {
+                            field.onChange(value);
+                        }
+                    }}
+                    onBlur={e => {
+                        const value = e.target.value.replace('%','');
+                        if (value) {
+                            field.onChange(value);
+                        }
+                    }}
+                  /></FormControl><FormMessage /></FormItem>
                 )} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="discountStartDate" render={({ field }) => (

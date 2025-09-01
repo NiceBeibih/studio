@@ -15,6 +15,7 @@ import {
   Warehouse,
   Package,
   CheckCircle2,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -30,6 +31,7 @@ const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }
     { href: "/admin/inventory", label: "Inventory", icon: <Warehouse className="w-5 h-5" /> },
     { href: "/admin/tables", label: "Tables", icon: <Armchair className="w-5 h-5" /> },
     { href: "/admin/users", label: "Users", icon: <Users className="w-5 h-5" /> },
+    { href: "/admin/reports", label: "Reports", icon: <FileText className="w-5 h-5" /> },
   ],
   waitstaff: [
     { href: "/waitstaff", label: "Orders", icon: <ClipboardList className="w-5 h-5" /> },
