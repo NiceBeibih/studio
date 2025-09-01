@@ -25,7 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, List, ShoppingCart } from "lucide-react";
+import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, List, ShoppingCart, Users } from "lucide-react";
 import type { Order, MenuItem, OrderItem } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -40,6 +40,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const orderFormSchema = z.object({
   table: z.string().min(1),
+  pax: z.coerce.number().int().positive("Pax must be a positive number."),
   customerName: z.string().min(1, "Customer name is required."),
   customerPhone: z.string().optional(),
   customerType: z.enum(["new", "repeat"]),
@@ -48,14 +49,12 @@ const orderFormSchema = z.object({
 }).refine(data => data.customerType === 'new' ? (data.customerPhone && data.customerPhone.length > 0) : true, {
   message: "Phone number is required for new customers.",
   path: ["customerPhone"],
-}).refine(data => data.customerType === 'repeat' ? true : (data.customerLocation && data.customerLocation.length > 0), {
-    message: "Location is required for new customers.",
-    path: ["customerLocation"],
 });
 
 const reservationFormSchema = z.object({
     tables: z.array(z.string()).nonempty({ message: "Please select at least one table." }),
     customerName: z.string().min(1, "Customer name is required."),
+    pax: z.coerce.number().int().positive("Pax must be a positive number."),
     notes: z.string().optional(),
 });
 
@@ -81,6 +80,7 @@ export default function OrderStation() {
   const orderForm = useForm<OrderFormValues>({
     resolver: zodResolver(orderFormSchema),
     defaultValues: {
+        pax: 1,
         customerType: "new",
         customerName: "",
         customerPhone: "",
@@ -94,6 +94,7 @@ export default function OrderStation() {
       defaultValues: {
           tables: [],
           customerName: "",
+          pax: 1,
           notes: "",
       }
   });
@@ -111,6 +112,7 @@ export default function OrderStation() {
         setEditingOrder(existingOrder);
         orderForm.reset({
             table: existingOrder.table,
+            pax: existingOrder.pax,
             customerName: existingOrder.customer.name,
             customerPhone: existingOrder.customer.phone || '',
             customerLocation: existingOrder.customer.location || '',
@@ -122,6 +124,7 @@ export default function OrderStation() {
         setEditingOrder(null);
         orderForm.reset({
             table: tableName,
+            pax: 1,
             customerName: "",
             customerPhone: "",
             customerLocation: "",
@@ -134,7 +137,7 @@ export default function OrderStation() {
   };
   
   const openReservationForm = () => {
-    reservationForm.reset({ tables: [], customerName: "", notes: "" });
+    reservationForm.reset({ tables: [], customerName: "", pax: 1, notes: "" });
     setIsReservationFormOpen(true);
   };
 
@@ -181,6 +184,7 @@ export default function OrderStation() {
     if (editingOrder) {
         const updatedOrder: Order = {
             ...editingOrder,
+            pax: data.pax,
             status: 'open',
             customer: {
                 name: data.customerName,
@@ -198,6 +202,7 @@ export default function OrderStation() {
         const newOrder: Order = {
             id: `ORD${Date.now()}`,
             table: data.table,
+            pax: data.pax,
             customer: {
                 name: data.customerName,
                 phone: data.customerPhone || '',
@@ -226,6 +231,7 @@ export default function OrderStation() {
     const newReservation: Order = {
         id: `RES${Date.now()}`,
         table: mainTable,
+        pax: data.pax,
         customer: { name: data.customerName },
         items: [],
         status: 'reserved',
@@ -365,6 +371,9 @@ export default function OrderStation() {
                         <FormField control={reservationForm.control} name="customerName" render={({ field }) => (
                             <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
                         )}/>
+                         <FormField control={reservationForm.control} name="pax" render={({ field }) => (
+                            <FormItem><FormLabel>Jumlah Pax</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
                         <FormField control={reservationForm.control} name="tables" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Pilih Meja</FormLabel>
@@ -437,7 +446,8 @@ export default function OrderStation() {
               )}
               <Utensils className="h-6 w-6 md:h-8 md:w-8 mb-2" />
               <span className="font-bold font-headline text-base md:text-lg text-center">{table.name}</span>
-               {status === 'reserved' && <span className="text-xs text-center text-accent-foreground">{order.customer.name}</span>}
+               {status === 'open' && <span className="text-xs text-center flex items-center gap-1"><Users className="w-3 h-3"/>{order.pax} orang</span>}
+               {status === 'reserved' && <span className="text-xs text-center text-accent-foreground">{order.customer.name} ({order.pax} pax)</span>}
             </button>
           );
         })}
@@ -487,9 +497,14 @@ export default function OrderStation() {
                 <h3 className="font-semibold font-headline text-lg border-b pb-2">Detail Pelanggan</h3>
                  <Form {...orderForm}>
                     <form id="order-form" onSubmit={orderForm.handleSubmit(onOrderSubmit)} className="space-y-4 mt-4">
-                        <FormField control={orderForm.control} name="customerName" render={({ field }) => (
-                            <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
-                        )}/>
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField control={orderForm.control} name="customerName" render={({ field }) => (
+                                <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                             <FormField control={orderForm.control} name="pax" render={({ field }) => (
+                                <FormItem><FormLabel>Jumlah Pax</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                        </div>
                         <FormField control={orderForm.control} name="customerPhone" render={({ field }) => (
                             <FormItem><FormLabel>Nomor Telepon</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Wajib untuk pelanggan baru" /></FormControl><FormMessage /></FormItem>
                         )}/>

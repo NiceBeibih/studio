@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { PlusCircle, ArrowRight, ArrowLeft, XCircle, Trash2, History } from "lucide-react";
+import { PlusCircle, ArrowRight, ArrowLeft, XCircle, Trash2, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,16 +13,27 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { dataManager, type InventoryItem, type InventoryCategory, type InventoryLog } from "@/lib/data";
+import { dataManager, type InventoryItem, type InventoryCategory, type InventoryLog, type PurchaseRequest, type PurchaseRequestItem } from "@/lib/data";
 import type { Role } from "@/lib/auth";
+import { Textarea } from "../ui/textarea";
 
-const formSchema = z.object({
+const logFormSchema = z.object({
   itemId: z.string().min(1, "Please select an item."),
   type: z.enum(["in", "out", "expired", "waste"]),
   quantity: z.coerce.number().positive("Quantity must be a positive number."),
 });
 
-type LogFormValues = z.infer<typeof formSchema>;
+const purchaseFormSchema = z.object({
+    notes: z.string().optional(),
+    items: z.array(z.object({
+        itemName: z.string().min(1, "Item name is required."),
+        quantity: z.coerce.number().positive("Quantity must be positive."),
+        unit: z.string().min(1, "Unit is required."),
+    })).nonempty("Please add at least one item to the request.")
+});
+
+type LogFormValues = z.infer<typeof logFormSchema>;
+type PurchaseFormValues = z.infer<typeof purchaseFormSchema>;
 
 const roleToCategoryMap: Record<string, InventoryCategory> = {
     'stock-keeper-kitchen': 'Kitchen',
@@ -43,13 +54,21 @@ export default function StockKeeperStation() {
   const [category, setCategory] = useState<InventoryCategory | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [logs, setLogs] = useState<InventoryLog[]>([]);
-  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isLogFormOpen, setIsLogFormOpen] = useState(false);
+  const [isPurchaseFormOpen, setIsPurchaseFormOpen] = useState(false);
+  const [purchaseItems, setPurchaseItems] = useState<PurchaseRequestItem[]>([]);
+
 
   const { toast } = useToast();
 
-  const form = useForm<LogFormValues>({
-    resolver: zodResolver(formSchema),
+  const logForm = useForm<LogFormValues>({
+    resolver: zodResolver(logFormSchema),
     defaultValues: { type: "in", quantity: 0 },
+  });
+
+  const purchaseForm = useForm<PurchaseFormValues>({
+      resolver: zodResolver(purchaseFormSchema),
+      defaultValues: { notes: "", items: [] },
   });
 
   useEffect(() => {
@@ -72,7 +91,7 @@ export default function StockKeeperStation() {
     }).sort((a,b) => b.timestamp.getTime() - a.timestamp.getTime()));
   };
 
-  const onSubmit = (data: LogFormValues) => {
+  const onLogSubmit = (data: LogFormValues) => {
     const username = localStorage.getItem('username') || 'unknown';
     const item = dataManager.inventoryItems.find(i => i.id === data.itemId);
 
@@ -112,9 +131,44 @@ export default function StockKeeperStation() {
     if (category) {
         refreshState(category);
     }
-    setIsFormOpen(false);
-    form.reset({type: 'in', quantity: 0});
+    setIsLogFormOpen(false);
+    logForm.reset({type: 'in', quantity: 0});
   };
+
+   const onPurchaseSubmit = (data: PurchaseFormValues) => {
+    const username = localStorage.getItem('username') || 'unknown';
+    if (!category) return;
+    
+    const newRequest: PurchaseRequest = {
+        id: `pr-${Date.now()}`,
+        requestedBy: username,
+        category: category,
+        items: data.items.map(item => ({...item, isCustom: !items.some(i => i.name.toLowerCase() === item.itemName.toLowerCase())})),
+        status: 'pending',
+        createdAt: new Date(),
+        notes: data.notes,
+    };
+    
+    dataManager.addPurchaseRequest(newRequest);
+    toast({ title: "Success", description: "Purchase request submitted." });
+    setIsPurchaseFormOpen(false);
+    purchaseForm.reset();
+    setPurchaseItems([]);
+  };
+
+  const addPurchaseItem = () => {
+    setPurchaseItems([...purchaseItems, { itemName: '', quantity: 1, unit: '', isCustom: true }]);
+  };
+  
+  const removePurchaseItem = (index: number) => {
+    const newItems = purchaseItems.filter((_, i) => i !== index);
+    setPurchaseItems(newItems);
+    purchaseForm.setValue('items', newItems);
+  };
+  
+  useEffect(() => {
+    purchaseForm.setValue('items', purchaseItems);
+  }, [purchaseItems, purchaseForm]);
 
   if (!category) {
     return <p>Loading or invalid role...</p>;
@@ -152,67 +206,152 @@ export default function StockKeeperStation() {
       </div>
 
       <div>
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogTrigger asChild>
-                <Button className="w-full mb-8">
-                    <PlusCircle className="mr-2 h-4 w-4" /> Record Stock Change
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Record Stock Change</DialogTitle>
-                    <CardDescription>Log a new stock transaction for {category}.</CardDescription>
-                </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
-                    <FormField control={form.control} name="itemId" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Item</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger><SelectValue placeholder="Select an item" /></SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {items.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )}/>
-                    <FormField control={form.control} name="type" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Transaction Type</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                    <SelectTrigger><SelectValue placeholder="Select transaction type" /></SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    <SelectItem value="in">Incoming Stock</SelectItem>
-                                    <SelectItem value="out">Outgoing Stock</SelectItem>
-                                    <SelectItem value="expired">Expired Stock</SelectItem>
-                                    <SelectItem value="waste">Wasted Stock</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )}/>
-                    <FormField control={form.control} name="quantity" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Quantity</FormLabel>
-                            <FormControl><Input type="number" {...field} /></FormControl>
-                            <FormMessage />
-                        </FormItem>
-                    )}/>
-                    <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)}>Cancel</Button>
-                        <Button type="submit">Save Record</Button>
-                    </DialogFooter>
-                  </form>
-                </Form>
-            </DialogContent>
-        </Dialog>
+        <div className="space-y-4">
+            <Dialog open={isLogFormOpen} onOpenChange={setIsLogFormOpen}>
+                <DialogTrigger asChild>
+                    <Button className="w-full">
+                        <PlusCircle className="mr-2 h-4 w-4" /> Record Stock Change
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Record Stock Change</DialogTitle>
+                        <CardDescription>Log a new stock transaction for {category}.</CardDescription>
+                    </DialogHeader>
+                    <Form {...logForm}>
+                    <form onSubmit={logForm.handleSubmit(onLogSubmit)} className="space-y-6 py-4">
+                        <FormField control={logForm.control} name="itemId" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Item</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Select an item" /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {items.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}/>
+                        <FormField control={logForm.control} name="type" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Transaction Type</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Select transaction type" /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="in">Incoming Stock</SelectItem>
+                                        <SelectItem value="out">Outgoing Stock</SelectItem>
+                                        <SelectItem value="expired">Expired Stock</SelectItem>
+                                        <SelectItem value="waste">Wasted Stock</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}/>
+                        <FormField control={logForm.control} name="quantity" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Quantity</FormLabel>
+                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}/>
+                        <DialogFooter>
+                            <Button type="button" variant="ghost" onClick={() => setIsLogFormOpen(false)}>Cancel</Button>
+                            <Button type="submit">Save Record</Button>
+                        </DialogFooter>
+                    </form>
+                    </Form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={isPurchaseFormOpen} onOpenChange={setIsPurchaseFormOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline" className="w-full">
+                        <ShoppingCart className="mr-2 h-4 w-4" /> Create Purchase Request
+                    </Button>
+                </DialogTrigger>
+                 <DialogContent className="sm:max-w-[625px]">
+                    <DialogHeader>
+                        <DialogTitle>Create Purchase Request</DialogTitle>
+                        <DialogDescription>Request new items for the {category} category.</DialogDescription>
+                    </DialogHeader>
+                    <Form {...purchaseForm}>
+                        <form onSubmit={purchaseForm.handleSubmit(onPurchaseSubmit)} className="space-y-4">
+                            <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
+                                {purchaseItems.map((item, index) => (
+                                    <div key={index} className="grid grid-cols-12 gap-2 items-end">
+                                        <div className="col-span-5">
+                                            <FormField
+                                                control={purchaseForm.control}
+                                                name={`items.${index}.itemName`}
+                                                render={({ field }) => <FormItem>
+                                                    {index === 0 && <FormLabel>Item Name</FormLabel>}
+                                                    <FormControl><Input {...field} placeholder="e.g. Olive Oil"/></FormControl>
+                                                    <FormMessage/>
+                                                </FormItem>}
+                                            />
+                                        </div>
+                                        <div className="col-span-3">
+                                             <FormField
+                                                control={purchaseForm.control}
+                                                name={`items.${index}.quantity`}
+                                                render={({ field }) => <FormItem>
+                                                    {index === 0 && <FormLabel>Qty</FormLabel>}
+                                                    <FormControl><Input type="number" {...field} /></FormControl>
+                                                    <FormMessage/>
+                                                </FormItem>}
+                                            />
+                                        </div>
+                                        <div className="col-span-3">
+                                             <FormField
+                                                control={purchaseForm.control}
+                                                name={`items.${index}.unit`}
+                                                render={({ field }) => <FormItem>
+                                                    {index === 0 && <FormLabel>Unit</FormLabel>}
+                                                    <FormControl><Input {...field} placeholder="e.g. bottle"/></FormControl>
+                                                    <FormMessage/>
+                                                </FormItem>}
+                                            />
+                                        </div>
+                                        <div className="col-span-1">
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => removePurchaseItem(index)}>
+                                                <Trash2 className="h-4 w-4 text-destructive"/>
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <Button type="button" variant="outline" size="sm" onClick={addPurchaseItem}>
+                                <PlusCircle className="mr-2 h-4 w-4"/> Add Item
+                            </Button>
+
+                             <FormField
+                                control={purchaseForm.control}
+                                name="notes"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Notes (Optional)</FormLabel>
+                                        <FormControl><Textarea {...field} placeholder="Additional details for the admin..."/></FormControl>
+                                        <FormMessage/>
+                                    </FormItem>
+                                )}
+                            />
+                            
+                            <DialogFooter>
+                                <Button type="button" variant="ghost" onClick={() => setIsPurchaseFormOpen(false)}>Cancel</Button>
+                                <Button type="submit">Submit Request</Button>
+                            </DialogFooter>
+                        </form>
+                    </Form>
+                </DialogContent>
+            </Dialog>
+        </div>
         
-        <Card>
+        <Card className="mt-8">
             <CardHeader>
                 <CardTitle>Recent Activity</CardTitle>
                 <CardDescription>Last 5 transactions for {category}.</CardDescription>

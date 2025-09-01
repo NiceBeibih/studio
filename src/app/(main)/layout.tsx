@@ -16,6 +16,7 @@ import {
   Package,
   CheckCircle2,
   FileText,
+  ShoppingCart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -29,6 +30,7 @@ const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }
     { href: "/admin", label: "Dashboard", icon: <LayoutDashboard className="w-5 h-5" /> },
     { href: "/admin/menu", label: "Menu", icon: <Utensils className="w-5 h-5" /> },
     { href: "/admin/inventory", label: "Inventory", icon: <Warehouse className="w-5 h-5" /> },
+    { href: "/admin/purchasing", label: "Purchasing", icon: <ShoppingCart className="w-5 h-5" /> },
     { href: "/admin/tables", label: "Tables", icon: <Armchair className="w-5 h-5" /> },
     { href: "/admin/users", label: "Users", icon: <Users className="w-5 h-5" /> },
     { href: "/admin/reports", label: "Reports", icon: <FileText className="w-5 h-5" /> },

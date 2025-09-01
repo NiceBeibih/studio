@@ -9,9 +9,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { PowerOff, Printer, Info } from 'lucide-react';
+import { PowerOff, Printer, Info, Clipboard } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '../ui/separator';
+import { generateDailySalesReport, type GenerateDailySalesReportOutput } from '@/ai/flows/generate-daily-sales-report';
+import { Textarea } from '../ui/textarea';
+import { Loader2 } from 'lucide-react';
 
 const ReportToPrint = ({ report }: { report: DailyReportData }) => (
     <div className="p-6 font-sans text-black bg-white">
@@ -28,7 +31,7 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
         <div className="grid grid-cols-3 gap-4 mb-4">
             <div><strong>Total Revenue:</strong> Rp{report.totalRevenue.toLocaleString('id-ID')}</div>
             <div><strong>Total Transactions:</strong> {report.totalTransactions}</div>
-            <div><strong>Avg. Order Value:</strong> Rp{report.averageOrderValue.toLocaleString('id-ID')}</div>
+            <div><strong>Total Pax:</strong> {report.totalPax}</div>
         </div>
 
         <Separator className="my-4 bg-gray-300" />
@@ -38,6 +41,7 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
                 <tr>
                     <th className="p-2">Order ID</th>
                     <th className="p-2">Table</th>
+                    <th className="p-2">Pax</th>
                     <th className="p-2">Time</th>
                     <th className="p-2 text-right">Amount</th>
                 </tr>
@@ -47,6 +51,7 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
                     <tr key={order.id} className="border-b">
                         <td className="p-2">{order.id}</td>
                         <td className="p-2">{order.table}</td>
+                        <td className="p-2">{order.pax}</td>
                         <td className="p-2">{new Date(order.createdAt).toLocaleTimeString()}</td>
                         <td className="p-2 text-right">Rp{order.total.toLocaleString('id-ID')}</td>
                     </tr>
@@ -64,6 +69,8 @@ export default function DailyReport() {
     const [allOrders, setAllOrders] = useState(dataManager.orders);
     const [isCloseStoreDialogOpen, setIsCloseStoreDialogOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isGeneratingCsv, setIsGeneratingCsv] = useState(false);
+    const [csvData, setCsvData] = useState<GenerateDailySalesReportOutput | null>(null);
     const { toast } = useToast();
     const printRef = useRef<HTMLDivElement>(null);
 
@@ -77,6 +84,7 @@ export default function DailyReport() {
     const closedOrders = useMemo(() => allOrders.filter(o => o.status === 'closed'), [allOrders]);
     const totalRevenue = useMemo(() => closedOrders.reduce((acc, order) => acc + order.total, 0), [closedOrders]);
     const totalTransactions = closedOrders.length;
+    const totalPax = useMemo(() => closedOrders.reduce((acc, order) => acc + order.pax, 0), [closedOrders]);
     const averageOrderValue = totalTransactions > 0 ? totalRevenue / totalTransactions : 0;
 
     const salesByHour = useMemo(() => {
@@ -98,15 +106,38 @@ export default function DailyReport() {
             generatedBy: username,
             totalRevenue,
             totalTransactions,
+            totalPax,
             averageOrderValue,
             closedOrders
         };
-    }, [isCloseStoreDialogOpen, totalRevenue, totalTransactions, averageOrderValue, closedOrders]);
+    }, [isCloseStoreDialogOpen, totalRevenue, totalTransactions, totalPax, averageOrderValue, closedOrders]);
 
 
     const handlePrint = useReactToPrint({
         content: () => printRef.current,
     });
+
+    const handleGenerateCsv = async () => {
+        if (!generatedReport) return;
+        setIsGeneratingCsv(true);
+        try {
+            const response = await generateDailySalesReport({ reportData: JSON.stringify(generatedReport) });
+            setCsvData(response);
+            toast({ title: "Success", description: "CSV data generated." });
+        } catch (error) {
+            console.error("Failed to generate CSV:", error);
+            toast({ title: "Error", description: "Failed to generate CSV data.", variant: "destructive" });
+        } finally {
+            setIsGeneratingCsv(false);
+        }
+    };
+
+    const handleCopyToClipboard = () => {
+        if (csvData?.csvData) {
+            navigator.clipboard.writeText(csvData.csvData);
+            toast({ title: "Copied!", description: "CSV data copied to clipboard." });
+        }
+    };
 
     const handleCloseStore = () => {
         if (!generatedReport) return;
@@ -120,6 +151,7 @@ export default function DailyReport() {
             setAllOrders([...dataManager.orders]); // Refresh local state
             setIsSubmitting(false);
             setIsCloseStoreDialogOpen(false);
+            setCsvData(null); // Reset CSV data
             toast({
                 title: "Store Closed Successfully",
                 description: "All transaction data has been reset for the new day.",
@@ -142,7 +174,7 @@ export default function DailyReport() {
                                     <PowerOff className="mr-2 h-4 w-4"/> Close Store & Reset Data
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="max-w-2xl">
+                            <DialogContent className="max-w-3xl">
                                 <DialogHeader>
                                     <DialogTitle>Close Store & Generate Final Report</DialogTitle>
                                     <DialogDescription>
@@ -150,25 +182,39 @@ export default function DailyReport() {
                                     </DialogDescription>
                                 </DialogHeader>
                                 {generatedReport && (
-                                    <>
+                                    <div className='grid md:grid-cols-2 gap-4'>
                                         <div className="max-h-[60vh] overflow-y-auto p-1 border rounded-md my-4">
                                             <div ref={printRef}>
                                                 <ReportToPrint report={generatedReport} />
                                             </div>
                                         </div>
-                                        <Alert>
-                                            <Info className="h-4 w-4" />
-                                            <AlertTitle>Action Required</AlertTitle>
-                                            <AlertDescription>
-                                                Please print this report before finalizing. The data will be sent to the admin dashboard.
-                                            </AlertDescription>
-                                        </Alert>
-                                    </>
+                                        <div className='space-y-4'>
+                                             <Alert>
+                                                <Info className="h-4 w-4" />
+                                                <AlertTitle>Action Required</AlertTitle>
+                                                <AlertDescription>
+                                                    Please print this report and generate the CSV data before finalizing. The data will be sent to the admin dashboard.
+                                                </AlertDescription>
+                                            </Alert>
+                                            <Button onClick={handleGenerateCsv} disabled={isGeneratingCsv} className='w-full'>
+                                                {isGeneratingCsv ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                                                Generate Report (CSV)
+                                            </Button>
+                                            {csvData && (
+                                                <div className='space-y-2'>
+                                                    <Textarea readOnly value={csvData.csvData} rows={8}/>
+                                                    <Button onClick={handleCopyToClipboard} variant='outline' size='sm' className='w-full'>
+                                                        <Clipboard className='mr-2 h-4 w-4'/> Copy to Clipboard
+                                                    </Button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
                                 )}
                                 <DialogFooter>
                                     <Button variant="ghost" onClick={() => setIsCloseStoreDialogOpen(false)} disabled={isSubmitting}>Cancel</Button>
                                     <Button onClick={handlePrint} variant="secondary" disabled={isSubmitting}><Printer className="mr-2 h-4 w-4" /> Print Report</Button>
-                                    <Button onClick={handleCloseStore} variant="destructive" disabled={isSubmitting}>
+                                    <Button onClick={handleCloseStore} variant="destructive" disabled={isSubmitting || !csvData}>
                                         {isSubmitting ? "Submitting..." : "Submit Report & Reset Data"}
                                     </Button>
                                 </DialogFooter>
@@ -178,7 +224,7 @@ export default function DailyReport() {
                 </CardHeader>
             </Card>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-4">
                 <Card>
                     <CardHeader><CardTitle>Total Pendapatan</CardTitle></CardHeader>
                     <CardContent><p className="text-3xl font-bold">Rp{totalRevenue.toLocaleString('id-ID')}</p></CardContent>
@@ -186,6 +232,10 @@ export default function DailyReport() {
                 <Card>
                     <CardHeader><CardTitle>Total Transaksi</CardTitle></CardHeader>
                     <CardContent><p className="text-3xl font-bold">{totalTransactions}</p></CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader><CardTitle>Total Pengunjung</CardTitle></CardHeader>
+                    <CardContent><p className="text-3xl font-bold">{totalPax}</p></CardContent>
                 </Card>
                 <Card>
                     <CardHeader><CardTitle>Rata-rata Nilai Pesanan</CardTitle></CardHeader>
@@ -222,6 +272,7 @@ export default function DailyReport() {
                             <TableRow>
                                 <TableHead>ID Pesanan</TableHead>
                                 <TableHead>Meja</TableHead>
+                                <TableHead>Pax</TableHead>
                                 <TableHead>Waktu</TableHead>
                                 <TableHead className="text-right">Jumlah</TableHead>
                             </TableRow>
@@ -231,13 +282,14 @@ export default function DailyReport() {
                                 <TableRow key={order.id}>
                                     <TableCell>{order.id}</TableCell>
                                     <TableCell>{order.table}</TableCell>
+                                    <TableCell>{order.pax}</TableCell>
                                     <TableCell>{new Date(order.createdAt).toLocaleTimeString()}</TableCell>
                                     <TableCell className="text-right font-medium">Rp{order.total.toLocaleString('id-ID')}</TableCell>
                                 </TableRow>
                             ))}
                              {closedOrders.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center text-muted-foreground">No completed transactions yet.</TableCell>
+                                    <TableCell colSpan={5} className="text-center text-muted-foreground">No completed transactions yet.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>

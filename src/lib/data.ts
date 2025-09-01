@@ -25,6 +25,7 @@ export type OrderItem = {
 export type Order = {
   id: string;
   table: string;
+  pax: number;
   customer: {
     name: string;
     phone?: string;
@@ -58,6 +59,24 @@ export type InventoryLog = {
     recordedBy: string; // username
 }
 
+export type PurchaseRequestItem = {
+  itemName: string;
+  quantity: number;
+  unit: string;
+  isCustom: boolean;
+};
+
+export type PurchaseRequest = {
+  id: string;
+  requestedBy: string; // username
+  category: InventoryCategory;
+  items: PurchaseRequestItem[];
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: Date;
+  notes?: string;
+};
+
+
 export type DailyReportData = {
     id: string;
     date: string;
@@ -65,6 +84,7 @@ export type DailyReportData = {
     generatedBy: string;
     totalRevenue: number;
     totalTransactions: number;
+    totalPax: number;
     averageOrderValue: number;
     closedOrders: Order[];
 }
@@ -86,6 +106,7 @@ const initialOrders: Order[] = [
   {
     id: "ORD001",
     table: "Table 5",
+    pax: 2,
     customer: { name: "John Doe", phone: "555-1234", type: "repeat", location: "City Center" },
     items: [
       { menuItemId: "1", quantity: 1, price: 125000 },
@@ -98,6 +119,7 @@ const initialOrders: Order[] = [
   {
     id: "ORD002",
     table: "Table 2",
+    pax: 2,
     customer: { name: "Jane Smith", phone: "555-5678", type: "new", location: "Suburbs" },
     items: [{ menuItemId: "3", quantity: 2, price: 110000 }],
     status: "open",
@@ -107,6 +129,7 @@ const initialOrders: Order[] = [
   {
     id: "ORD003",
     table: "Takeaway",
+    pax: 1,
     customer: { name: "Peter Jones", phone: "555-9999", type: "repeat", location: "Downtown" },
     items: [
         { menuItemId: '2', quantity: 1, price: 75000 },
@@ -146,12 +169,18 @@ class DataManager {
     public tables: { id: string; name: string }[];
     public inventoryLogs: InventoryLog[];
     public dailyReports: DailyReportData[];
+    public purchaseRequests: PurchaseRequest[];
     public userManager: UserManager;
 
     private constructor() {
         this.userManager = new UserManager();
 
-        this.menuItems = JSON.parse(JSON.stringify(initialMenuItems));
+        this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
+            if (key === 'startDate' || key === 'endDate' || key === 'createdAt') {
+                return new Date(value);
+            }
+            return value;
+        });
 
         this.inventoryItems = [
             // Kitchen
@@ -168,7 +197,12 @@ class DataManager {
             { id: 'pizza-dough', name: 'Pizza Dough', category: 'Factory', stock: 100, unit: 'portions' },
         ];
         
-        this.orders = JSON.parse(JSON.stringify(initialOrders));
+        this.orders = JSON.parse(JSON.stringify(initialOrders), (key, value) => {
+            if (key === 'createdAt') {
+                return new Date(value);
+            }
+            return value;
+        });
 
         this.tables = [
           { id: "1", name: "Table 1" },
@@ -187,6 +221,7 @@ class DataManager {
         
         this.inventoryLogs = [];
         this.dailyReports = [];
+        this.purchaseRequests = [];
     }
 
     public static getInstance(): DataManager {
@@ -200,10 +235,19 @@ class DataManager {
         this.dailyReports.push(report);
     }
     
+    public addPurchaseRequest(request: PurchaseRequest) {
+        this.purchaseRequests.push(request);
+    }
+    
     public resetDailyData() {
         // Reset orders to a clean state, removing all transactions
         this.orders = [];
-        this.menuItems = JSON.parse(JSON.stringify(initialMenuItems));
+        this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
+             if (key === 'startDate' || key === 'endDate' || key === 'createdAt') {
+                return new Date(value);
+            }
+            return value;
+        });
         // You could also reset inventory logs if needed
         // this.inventoryLogs = [];
     }
