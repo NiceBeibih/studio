@@ -277,12 +277,12 @@ export default function MenuManager() {
       </CardContent>
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[625px] h-full flex flex-col md:h-auto">
+        <DialogContent className="sm:max-w-[625px] max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{editingItem ? "Edit" : "Add"} Menu Item</DialogTitle>
              <DialogDescription>Select the item type and fill in the details.</DialogDescription>
           </DialogHeader>
-          <ScrollArea className="pr-4 -mr-6">
+          <ScrollArea className="pr-4 -mr-6 flex-grow">
             <div className="pr-6">
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} id="menu-item-form" className="space-y-4 py-4">
