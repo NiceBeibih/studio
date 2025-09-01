@@ -73,6 +73,7 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
       category: "",
       price: 0,
       stock: 0,
+      discountPercentage: undefined,
     },
   });
 
@@ -112,7 +113,7 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
         category: item.category,
         price: item.price,
         stock: item.stock,
-        discountPercentage: item.discount?.percentage,
+        discountPercentage: item.discount?.percentage || undefined,
         discountDates: {
           from: item.discount?.startDate,
           to: item.discount?.endDate
@@ -217,7 +218,7 @@ export default function MenuManager({ initialItems }: { initialItems: MenuItem[]
               <div className="space-y-2 pt-4 border-t">
                 <h4 className="font-medium">Time-limited Discount (Optional)</h4>
                  <FormField control={form.control} name="discountPercentage" render={({ field }) => (
-                  <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" placeholder="e.g., 10" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Discount (%)</FormLabel><FormControl><Input type="number" placeholder="e.g., 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField
                   control={form.control}
