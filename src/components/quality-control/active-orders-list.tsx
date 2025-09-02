@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDistanceToNow } from 'date-fns';
 import { id } from 'date-fns/locale';
+import { MessageSquare } from "lucide-react";
 
 export default function ActiveOrdersList() {
   const [activeOrders, setActiveOrders] = useState<Order[]>([]);
@@ -80,6 +81,12 @@ export default function ActiveOrdersList() {
                     <CardDescription>
                         Masuk {formatDistanceToNow(order.createdAt, { addSuffix: true, locale: id })}
                     </CardDescription>
+                     {order.notes && (
+                        <div className="flex items-start gap-2 mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded-md text-yellow-800">
+                           <MessageSquare className="w-4 h-4 mt-0.5 shrink-0"/>
+                           <p className="text-xs">{order.notes}</p>
+                        </div>
+                    )}
                 </div>
                  <div className={cn(
                     "px-3 py-1 rounded-full text-xs font-semibold",
