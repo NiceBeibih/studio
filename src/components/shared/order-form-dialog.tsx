@@ -574,7 +574,7 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
 
     const filteredMenuItems = useMemo(() => {
         if (!searchTerm) {
-            return menuItems;
+            return [];
         }
         return menuItems.filter(item => 
             item.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -654,7 +654,7 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
             <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input 
-                    placeholder="Cari menu..."
+                    placeholder="Cari menu untuk ditambahkan..."
                     className="pl-10"
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
@@ -662,7 +662,7 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
             </div>
             <ScrollArea className="h-[calc(100vh-280px)] md:h-auto">
                 <div className="space-y-2">
-                    {filteredMenuItems.length > 0 ? renderItems(filteredMenuItems) : <p className="text-sm text-muted-foreground text-center py-4">Tidak ada menu yang cocok.</p>}
+                    {filteredMenuItems.length > 0 ? renderItems(filteredMenuItems) : <p className="text-sm text-muted-foreground text-center py-4">Ketik untuk mencari menu.</p>}
                 </div>
             </ScrollArea>
         </div>
