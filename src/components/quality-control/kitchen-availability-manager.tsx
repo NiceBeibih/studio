@@ -29,7 +29,11 @@ export default function KitchenAvailabilityManager() {
 
   useEffect(() => {
     const fetchAndSetData = () => {
-        setOrders([...dataManager.orders.filter(o => o.status === 'open').sort((a,b) => a.updatedAt.getTime() - b.updatedAt.getTime())]);
+        setOrders([...dataManager.orders.filter(o => o.status === 'open').sort((a, b) => {
+            if (!a.updatedAt) return 1;
+            if (!b.updatedAt) return -1;
+            return b.updatedAt.getTime() - a.updatedAt.getTime();
+        })]);
         setMenuItems([...dataManager.menuItems]);
     };
     fetchAndSetData();
