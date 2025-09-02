@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, MinusCircle, Plus, Minus } from "lucide-react";
+import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, MinusCircle, Plus, Minus, User } from "lucide-react";
 import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem, SideDish, KitchenStatus } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -300,72 +300,138 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
   return (
     <>
     <Dialog open={isOpen && !isSteakModalOpen} onOpenChange={onOpenChange}>
-    <DialogContent className="max-w-4xl h-full md:h-[90vh] flex flex-col">
-        <DialogHeader>
+    <DialogContent className="max-w-4xl h-full md:h-[90vh] flex flex-col p-0 md:p-6">
+        <DialogHeader className="p-6 pb-0 md:p-0">
         <DialogTitle className="font-headline">{orderToEdit?.status === 'reserved' ? `Mulai Pesanan untuk ${orderToEdit.table}` : (orderToEdit ? `Edit Pesanan untuk ${orderToEdit.table}`: `Pesanan Baru untuk ${tableName}`)}</DialogTitle>
         </DialogHeader>
-        <div className="grid md:grid-cols-2 gap-8 overflow-y-auto flex-1">
-        <ScrollArea className="pr-4">
-            <h3 className="font-semibold font-headline text-lg border-b pb-2">Detail Pelanggan</h3>
-                <Form {...orderForm}>
-                <form id="order-form" onSubmit={orderForm.handleSubmit(onOrderSubmit)} className="space-y-4 mt-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormField control={orderForm.control} name="customerName" render={({ field }) => (
-                            <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                            <FormField control={orderForm.control} name="pax" render={({ field }) => (
-                            <FormItem><FormLabel>Jumlah Pax</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                    </div>
-                    <FormField control={orderForm.control} name="customerPhone" render={({ field }) => (
-                        <FormItem><FormLabel>Nomor Telepon</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Wajib untuk pelanggan baru" /></FormControl><FormMessage /></FormItem>
-                    )}/>
-                    <FormField control={orderForm.control} name="customerLocation" render={({ field }) => (
-                        <FormItem><FormLabel>Lokasi (Kota/Area)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
-                    )}/>
-                    <FormField control={orderForm.control} name="customerType" render={({ field }) => (
-                        <FormItem><FormLabel>Tipe Pelanggan</FormLabel>
-                        <FormControl><RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex gap-4">
-                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="new" /></FormControl><FormLabel className="font-normal">Baru</FormLabel></FormItem>
-                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="repeat" /></FormControl><FormLabel className="font-normal">Berulang</FormLabel></FormItem>
-                        </RadioGroup></FormControl>
-                        <FormMessage /></FormItem>
-                    )}/>
-                        <FormField control={orderForm.control} name="notes" render={({ field }) => (
-                        <FormItem><FormLabel>Catatan Pesanan (Opsional)</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} placeholder="Cth: Alergi kacang, ekstra pedas" /></FormControl><FormMessage /></FormItem>
-                    )}/>
-                </form>
-            </Form>
-        </ScrollArea>
         
-        <div className="flex flex-col">
-            <Tabs defaultValue="menu" className="flex flex-col flex-1 overflow-hidden">
-                <TabsList className="w-full grid grid-cols-2">
-                    <TabsTrigger value="menu"><List className="mr-2"/>Menu</TabsTrigger>
-                    <TabsTrigger value="summary"><ShoppingCart className="mr-2"/>Pesanan ({currentOrderItems.reduce((acc, item) => acc + item.quantity, 0)})</TabsTrigger>
-                </TabsList>
-                <TabsContent value="menu" className="flex-1 overflow-y-auto mt-2">
-                    <MenuItemsList menuItems={menuItemsData} onAddItem={handleAddOrIncrementItem} />
-                </TabsContent>
-                <TabsContent value="summary" className="flex-1 flex flex-col overflow-y-auto mt-2">
-                    <OrderSummary 
-                        orderItems={currentOrderItems} 
-                        menuItems={menuItemsData}
-                        onRemoveItem={handleRemoveItem}
-                        onDecrementItem={handleDecrementItem}
-                        onIncrementItem={handleAddOrIncrementItem}
-                        subtotal={calculateTotals().subtotal}
-                        totalDiscount={calculateTotals().totalDiscount}
-                        tax={calculateTotals().tax}
-                        total={calculateTotals().total}
-                    />
-                </TabsContent>
-            </Tabs>
+        {/* Desktop Layout */}
+        <div className="hidden md:grid md:grid-cols-2 gap-8 overflow-y-auto flex-1 p-1">
+          <ScrollArea className="pr-4">
+              <h3 className="font-semibold font-headline text-lg border-b pb-2">Detail Pelanggan</h3>
+                  <Form {...orderForm}>
+                  <form id="order-form-desktop" onSubmit={orderForm.handleSubmit(onOrderSubmit)} className="space-y-4 mt-4">
+                      <div className="grid grid-cols-2 gap-4">
+                          <FormField control={orderForm.control} name="customerName" render={({ field }) => (
+                              <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
+                          )}/>
+                              <FormField control={orderForm.control} name="pax" render={({ field }) => (
+                              <FormItem><FormLabel>Jumlah Pax</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                          )}/>
+                      </div>
+                      <FormField control={orderForm.control} name="customerPhone" render={({ field }) => (
+                          <FormItem><FormLabel>Nomor Telepon</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Wajib untuk pelanggan baru" /></FormControl><FormMessage /></FormItem>
+                      )}/>
+                      <FormField control={orderForm.control} name="customerLocation" render={({ field }) => (
+                          <FormItem><FormLabel>Lokasi (Kota/Area)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                      )}/>
+                      <FormField control={orderForm.control} name="customerType" render={({ field }) => (
+                          <FormItem><FormLabel>Tipe Pelanggan</FormLabel>
+                          <FormControl><RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex gap-4">
+                              <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="new" /></FormControl><FormLabel className="font-normal">Baru</FormLabel></FormItem>
+                              <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="repeat" /></FormControl><FormLabel className="font-normal">Berulang</FormLabel></FormItem>
+                          </RadioGroup></FormControl>
+                          <FormMessage /></FormItem>
+                      )}/>
+                          <FormField control={orderForm.control} name="notes" render={({ field }) => (
+                          <FormItem><FormLabel>Catatan Pesanan (Opsional)</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} placeholder="Cth: Alergi kacang, ekstra pedas" /></FormControl><FormMessage /></FormItem>
+                      )}/>
+                  </form>
+              </Form>
+          </ScrollArea>
+          
+          <div className="flex flex-col">
+              <Tabs defaultValue="menu" className="flex flex-col flex-1 overflow-hidden">
+                  <TabsList className="w-full grid grid-cols-2">
+                      <TabsTrigger value="menu"><List className="mr-2"/>Menu</TabsTrigger>
+                      <TabsTrigger value="summary"><ShoppingCart className="mr-2"/>Pesanan ({currentOrderItems.reduce((acc, item) => acc + item.quantity, 0)})</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="menu" className="flex-1 overflow-y-auto mt-2">
+                      <MenuItemsList menuItems={menuItemsData} onAddItem={handleAddOrIncrementItem} />
+                  </TabsContent>
+                  <TabsContent value="summary" className="flex-1 flex flex-col overflow-y-auto mt-2">
+                      <OrderSummary 
+                          orderItems={currentOrderItems} 
+                          menuItems={menuItemsData}
+                          onRemoveItem={handleRemoveItem}
+                          onDecrementItem={handleDecrementItem}
+                          onIncrementItem={handleAddOrIncrementItem}
+                          subtotal={calculateTotals().subtotal}
+                          totalDiscount={calculateTotals().totalDiscount}
+                          tax={calculateTotals().tax}
+                          total={calculateTotals().total}
+                      />
+                  </TabsContent>
+              </Tabs>
+          </div>
         </div>
+
+        {/* Mobile Layout */}
+        <div className="md:hidden flex flex-col flex-1 overflow-hidden">
+          <Tabs defaultValue="customer" className="flex flex-col flex-1 overflow-hidden">
+            <TabsList className="grid w-full grid-cols-3 mx-auto px-2">
+              <TabsTrigger value="customer"><User className="mr-1"/>Pelanggan</TabsTrigger>
+              <TabsTrigger value="menu"><List className="mr-1"/>Menu</TabsTrigger>
+              <TabsTrigger value="summary"><ShoppingCart className="mr-1"/>Pesanan ({currentOrderItems.reduce((acc, item) => acc + item.quantity, 0)})</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="customer" className="flex-1 overflow-y-auto p-4">
+               <Form {...orderForm}>
+                  <form id="order-form-mobile" onSubmit={orderForm.handleSubmit(onOrderSubmit)} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                          <FormField control={orderForm.control} name="customerName" render={({ field }) => (
+                              <FormItem><FormLabel>Nama Pelanggan</FormLabel><FormControl><Input {...field} placeholder="Masukkan nama pelanggan" /></FormControl><FormMessage /></FormItem>
+                          )}/>
+                          <FormField control={orderForm.control} name="pax" render={({ field }) => (
+                              <FormItem><FormLabel>Jumlah Pax</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                          )}/>
+                      </div>
+                      <FormField control={orderForm.control} name="customerPhone" render={({ field }) => (
+                          <FormItem><FormLabel>Nomor Telepon</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="Wajib untuk pelanggan baru" /></FormControl><FormMessage /></FormItem>
+                      )}/>
+                      <FormField control={orderForm.control} name="customerLocation" render={({ field }) => (
+                          <FormItem><FormLabel>Lokasi (Kota/Area)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
+                      )}/>
+                      <FormField control={orderForm.control} name="customerType" render={({ field }) => (
+                          <FormItem><FormLabel>Tipe Pelanggan</FormLabel>
+                          <FormControl><RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex gap-4">
+                              <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="new" /></FormControl><FormLabel className="font-normal">Baru</FormLabel></FormItem>
+                              <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="repeat" /></FormControl><FormLabel className="font-normal">Berulang</FormLabel></FormItem>
+                          </RadioGroup></FormControl>
+                          <FormMessage /></FormItem>
+                      )}/>
+                      <FormField control={orderForm.control} name="notes" render={({ field }) => (
+                          <FormItem><FormLabel>Catatan Pesanan (Opsional)</FormLabel><FormControl><Textarea {...field} value={field.value ?? ''} placeholder="Cth: Alergi kacang, ekstra pedas" /></FormControl><FormMessage /></FormItem>
+                      )}/>
+                  </form>
+              </Form>
+            </TabsContent>
+            
+            <TabsContent value="menu" className="flex-1 overflow-y-auto p-4">
+              <MenuItemsList menuItems={menuItemsData} onAddItem={handleAddOrIncrementItem} />
+            </TabsContent>
+
+            <TabsContent value="summary" className="flex-1 flex flex-col overflow-y-auto p-4">
+              <OrderSummary 
+                  orderItems={currentOrderItems} 
+                  menuItems={menuItemsData}
+                  onRemoveItem={handleRemoveItem}
+                  onDecrementItem={handleDecrementItem}
+                  onIncrementItem={handleAddOrIncrementItem}
+                  subtotal={calculateTotals().subtotal}
+                  totalDiscount={calculateTotals().totalDiscount}
+                  tax={calculateTotals().tax}
+                  total={calculateTotals().total}
+              />
+            </TabsContent>
+          </Tabs>
         </div>
-        <DialogFooter>
-        <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
-        <Button type="submit" form="order-form">{orderToEdit?.status === 'reserved' ? 'Mulai Pesanan' : (orderToEdit ? 'Perbarui Pesanan' : 'Buat Pesanan')}</Button>
+
+
+        <DialogFooter className="p-6 pt-2 md:p-0 md:pt-0">
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
+          <Button type="submit" form="order-form-desktop" className="hidden md:inline-flex" onClick={orderForm.handleSubmit(onOrderSubmit)}>{orderToEdit?.status === 'reserved' ? 'Mulai Pesanan' : (orderToEdit ? 'Perbarui Pesanan' : 'Buat Pesanan')}</Button>
+          <Button type="submit" form="order-form-mobile" className="inline-flex md:hidden" onClick={orderForm.handleSubmit(onOrderSubmit)}>{orderToEdit?.status === 'reserved' ? 'Mulai Pesanan' : (orderToEdit ? 'Perbarui Pesanan' : 'Buat Pesanan')}</Button>
         </DialogFooter>
     </DialogContent>
     </Dialog>
