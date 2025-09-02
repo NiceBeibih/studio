@@ -11,16 +11,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { PowerOff, Printer, Info, Clipboard, Minus, Plus } from 'lucide-react';
+import { PowerOff, Printer, Info, Clipboard } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '../ui/separator';
 import { generateDailySalesReport, type GenerateDailySalesReportOutput } from '@/ai/flows/generate-daily-sales-report';
 import { Textarea } from '../ui/textarea';
 import { Loader2 } from 'lucide-react';
 import { Badge } from '../ui/badge';
-import { Label } from '../ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Input } from '../ui/input';
 
 const paymentMethodLabels: Record<string, string> = {
     cash: 'Tunai',
@@ -85,67 +82,9 @@ const ReportToPrint = React.forwardRef<HTMLDivElement, { report: DailyReportData
 ReportToPrint.displayName = 'ReportToPrint';
 
 
-const PrintConfigDialog = ({ open, onOpenChange, onPrint }: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    onPrint: () => void;
-}) => {
-    const [copies, setCopies] = useState(1);
-
-    const handlePrintClick = () => {
-        onOpenChange(false);
-        onPrint();
-    };
-    
-    return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Pengaturan Cetak</DialogTitle>
-                    <DialogDescription>Konfigurasi cetak untuk laporan.</DialogDescription>
-                </DialogHeader>
-                <div className="py-4 space-y-4">
-                    <div>
-                        <Label htmlFor="printer-select">Printer</Label>
-                         <Select defaultValue="default-printer">
-                            <SelectTrigger id="printer-select">
-                                <SelectValue placeholder="Pilih printer..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="default-printer">Printer Kasir (Default)</SelectItem>
-                                <SelectItem value="save-as-pdf">Simpan sebagai PDF</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground mt-1">
-                           Catatan: Pemilihan printer akhir dan opsi PDF ditangani oleh dialog cetak browser Anda.
-                        </p>
-                    </div>
-                    <div>
-                        <Label htmlFor="copies-input">Salinan</Label>
-                        <div className="flex items-center gap-2">
-                           <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setCopies(c => Math.max(1, c - 1))}><Minus className="h-4 w-4"/></Button>
-                           <Input id="copies-input" type="number" className="w-16 h-8 text-center" value={copies} onChange={(e) => setCopies(parseInt(e.target.value) || 1)} />
-                           <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setCopies(c => c + 1)}><Plus className="h-4 w-4"/></Button>
-                        </div>
-                    </div>
-                </div>
-                 <DialogFooter>
-                    <Button variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
-                    <Button onClick={handlePrintClick}>
-                        <Printer className="mr-2 h-4 w-4" />
-                        Cetak Laporan
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
-
-
 export default function DailyReport() {
     const [allOrders, setAllOrders] = useState(dataManager.orders);
     const [isCloseStoreDialogOpen, setIsCloseStoreDialogOpen] = useState(false);
-    const [isPrintConfigOpen, setIsPrintConfigOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isGeneratingCsv, setIsGeneratingCsv] = useState(false);
     const [csvData, setCsvData] = useState<GenerateDailySalesReportOutput | null>(null);
@@ -316,16 +255,11 @@ export default function DailyReport() {
                                             )}
                                         </div>
                                     </div>
-                                    <PrintConfigDialog 
-                                        open={isPrintConfigOpen}
-                                        onOpenChange={setIsPrintConfigOpen}
-                                        onPrint={handlePrint}
-                                    />
                                     </>
                                 )}
                                 <DialogFooter>
                                     <Button variant="ghost" onClick={() => setIsCloseStoreDialogOpen(false)} disabled={isSubmitting}>Cancel</Button>
-                                    <Button onClick={() => setIsPrintConfigOpen(true)} variant="secondary" disabled={isSubmitting}><Printer className="mr-2 h-4 w-4" /> Print Report</Button>
+                                    <Button onClick={handlePrint} variant="secondary" disabled={isSubmitting}><Printer className="mr-2 h-4 w-4" /> Print Report</Button>
                                     <Button onClick={handleCloseStore} variant="destructive" disabled={isSubmitting || !csvData}>
                                         {isSubmitting ? "Submitting..." : "Submit Report & Reset Data"}
                                     </Button>

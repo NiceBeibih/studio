@@ -13,10 +13,8 @@ import { Separator } from '@/components/ui/separator';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Label } from '../ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Banknote, CreditCard, Landmark, Smartphone, Pencil, Printer, Minus, Plus } from 'lucide-react';
+import { Banknote, CreditCard, Landmark, Smartphone, Pencil, Printer } from 'lucide-react';
 import OrderFormDialog from '../shared/order-form-dialog';
-import { Input } from '../ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const paymentMethodOptions: { value: PaymentMethod; label: string; icon: React.ReactNode }[] = [
     { value: 'cash', label: 'Tunai', icon: <Banknote className="w-5 h-5 mr-2" /> },
@@ -88,76 +86,11 @@ const PrintBill = React.forwardRef<HTMLDivElement, { order: Order, paymentMethod
 )});
 PrintBill.displayName = 'PrintBill';
 
-const PrintConfigDialog = ({ open, onOpenChange, onPrint, onFinalizeBill, isPayment = false }: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    onPrint: () => void;
-    onFinalizeBill?: () => void;
-    isPayment?: boolean;
-}) => {
-    const [copies, setCopies] = useState(1);
-
-    const handlePrintClick = () => {
-        // In a real scenario, you might pass copies to a print service.
-        // Here, it's just for show before the browser dialog.
-        onOpenChange(false);
-        onPrint();
-        if(onFinalizeBill) {
-            onFinalizeBill();
-        }
-    };
-    
-    return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Pengaturan Cetak</DialogTitle>
-                    <DialogDescription>Konfigurasi cetak untuk tagihan.</DialogDescription>
-                </DialogHeader>
-                <div className="py-4 space-y-4">
-                    <div>
-                        <Label htmlFor="printer-select">Printer</Label>
-                         <Select defaultValue="default-printer">
-                            <SelectTrigger id="printer-select">
-                                <SelectValue placeholder="Pilih printer..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="default-printer">Printer Kasir (Default)</SelectItem>
-                                <SelectItem value="save-as-pdf">Simpan sebagai PDF</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground mt-1">
-                           Catatan: Pemilihan printer akhir dan opsi PDF ditangani oleh dialog cetak browser Anda.
-                        </p>
-                    </div>
-                    <div>
-                        <Label htmlFor="copies-input">Salinan</Label>
-                        <div className="flex items-center gap-2">
-                           <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setCopies(c => Math.max(1, c - 1))}><Minus className="h-4 w-4"/></Button>
-                           <Input id="copies-input" type="number" className="w-16 h-8 text-center" value={copies} onChange={(e) => setCopies(parseInt(e.target.value) || 1)} />
-                           <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setCopies(c => c + 1)}><Plus className="h-4 w-4"/></Button>
-                        </div>
-                    </div>
-                </div>
-                 <DialogFooter>
-                    <Button variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
-                    <Button onClick={handlePrintClick}>
-                        <Printer className="mr-2 h-4 w-4" />
-                        {isPayment ? 'Cetak & Konfirmasi Pembayaran' : 'Cetak'}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
-
 
 export default function BillingStation() {
     const [orders, setOrders] = useState<Order[]>(dataManager.orders);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
-    const [isPrintConfigOpen, setIsPrintConfigOpen] = useState(false);
-    const [isPrintFromPayment, setIsPrintFromPayment] = useState(false);
     const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
     const [orderToEdit, setOrderToEdit] = useState<Order | null>(null);
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
@@ -197,12 +130,6 @@ export default function BillingStation() {
         if (!selectedOrder) return;
         setIsPaymentDialogOpen(true);
     };
-    
-    const handleOpenPrintConfig = (fromPayment: boolean = false) => {
-        if(!selectedOrder) return;
-        setIsPrintFromPayment(fromPayment);
-        setIsPrintConfigOpen(true);
-    }
 
     const handleEditOrder = () => {
         if (!selectedOrder) return;
@@ -210,17 +137,6 @@ export default function BillingStation() {
         setIsOrderFormOpen(true);
     };
     
-    const closeAndToast = (order: Order) => {
-      refreshState();
-      setSelectedOrder(null);
-      setIsPaymentDialogOpen(false);
-      setSelectedPaymentMethod(null);
-      toast({
-          title: "Pembayaran Berhasil",
-          description: `Tagihan untuk meja ${order.table} telah ditutup.`,
-      });
-    }
-
     const handleCloseBill = () => {
         if (!selectedOrder || !selectedPaymentMethod) {
             toast({
@@ -234,7 +150,14 @@ export default function BillingStation() {
         const orderToClose = selectedOrder;
         dataManager.orders = dataManager.orders.map(o => o.id === orderToClose.id ? { ...o, status: 'closed', paymentMethod: selectedPaymentMethod } : o)
         
-        closeAndToast(orderToClose);
+        refreshState();
+        setSelectedOrder(null);
+        setIsPaymentDialogOpen(false);
+        setSelectedPaymentMethod(null);
+        toast({
+            title: "Pembayaran Berhasil",
+            description: `Tagihan untuk meja ${orderToClose.table} telah ditutup.`,
+        });
     };
 
     const handleCloseAndPrintBill = () => {
@@ -246,8 +169,9 @@ export default function BillingStation() {
             });
             return;
         }
-        setIsPaymentDialogOpen(false); // Close payment dialog
-        handleOpenPrintConfig(true); // Open print config dialog
+        
+        handlePrint();
+        handleCloseBill();
     }
 
     const openOrders = orders.filter(o => o.status === 'open');
@@ -277,7 +201,7 @@ export default function BillingStation() {
                 </CardContent>
             </Card>
 
-            <Dialog open={!!selectedOrder && !isOrderFormOpen && !isPaymentDialogOpen && !isPrintConfigOpen} onOpenChange={(isOpen) => {
+            <Dialog open={!!selectedOrder && !isOrderFormOpen && !isPaymentDialogOpen} onOpenChange={(isOpen) => {
                 if (!isOpen) setSelectedOrder(null);
             }}>
                 <DialogContent className="max-w-md">
@@ -348,7 +272,7 @@ export default function BillingStation() {
                                 <Button variant="secondary" onClick={handleEditOrder}><Pencil className="mr-2 h-4 w-4" /> Edit Pesanan</Button>
                                 <div className='flex gap-2'>
                                     <Button variant="outline" onClick={() => setSelectedOrder(null)}>Batal</Button>
-                                    <Button variant="outline" onClick={() => handleOpenPrintConfig(false)}>Cetak</Button>
+                                    <Button variant="outline" onClick={handlePrint}>Cetak</Button>
                                     <Button onClick={handleOpenPaymentDialog}>Bayar</Button>
                                 </div>
                             </DialogFooter>
@@ -391,20 +315,6 @@ export default function BillingStation() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-
-            {selectedOrder && (
-                <PrintConfigDialog
-                    open={isPrintConfigOpen}
-                    onOpenChange={setIsPrintConfigOpen}
-                    onPrint={handlePrint}
-                    isPayment={isPrintFromPayment}
-                    onFinalizeBill={() => {
-                        if (isPrintFromPayment) {
-                            handleCloseBill();
-                        }
-                    }}
-                />
-            )}
             
             {isOrderFormOpen && (
                 <OrderFormDialog
@@ -420,4 +330,3 @@ export default function BillingStation() {
         </>
     );
 }
-
