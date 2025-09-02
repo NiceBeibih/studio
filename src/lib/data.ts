@@ -164,11 +164,23 @@ export type DailyReportData = {
 }
 
 const initialMenuItems: MenuItem[] = [
+    // Spaghetti
+    { id: "spaghetti-cb", name: "Spaghetti Carbonara Brisket", price: 115000, category: "Main Course", availability: "available", itemType: "standard" },
+    { id: "spaghetti-cc", name: "Spaghetti Carbonara Chicken", price: 95000, category: "Main Course", availability: "available", itemType: "standard" },
+    { id: "spaghetti-ps", name: "Spaghetti Pesto Sei", price: 110000, category: "Main Course", availability: "available", itemType: "standard" },
+    { id: "spaghetti-pc", name: "Spaghetti Pesto Chicken", price: 90000, category: "Main Course", availability: "available", itemType: "standard" },
+
+    // Salad
+    { id: "salad-rc4", name: "Salad Roll Chicken (4pcs)", price: 55000, category: "Appetizer", availability: "available", itemType: "standard" },
+    { id: "salad-rc8", name: "Salad Roll Chicken (8pcs)", price: 85000, category: "Appetizer", availability: "available", itemType: "standard" },
+    { id: "salad-rsb", name: "Salad Roll Smoke Brisket", price: 95000, category: "Appetizer", availability: "available", itemType: "standard" },
+    { id: "salad-ma", name: "Salad Mix Avocado", price: 60000, category: "Appetizer", availability: "available", itemType: "standard" },
+    { id: "salad-mc", name: "Salad Mix Chicken", price: 75000, category: "Appetizer", availability: "available", itemType: "standard" },
+    { id: "salad-mb", name: "Salad Mix Brisket", price: 85000, category: "Appetizer", availability: "available", itemType: "standard" },
+
+    // Other existing items
     { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", availability: "available", itemType: "standard" },
-    { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", availability: "available", itemType: "standard" },
-    { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", availability: "available", itemType: "standard" },
     { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", availability: "available", itemType: "standard" },
-    { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", availability: "available", itemType: "standard" },
     { 
         id: "6", 
         name: "Garlic Bread", 
@@ -182,6 +194,7 @@ const initialMenuItems: MenuItem[] = [
             endDate: new Date(new Date().setDate(new Date().getDate() + 5)),
         }
     },
+    // Steak Premium
     {
         id: 'steak-toma',
         name: 'Tomahawk',
@@ -227,7 +240,31 @@ const initialMenuItems: MenuItem[] = [
             { id: 'pica-2', weightKg: 0.85 },
             { id: 'pica-3', weightKg: 0.9 },
         ]
-    }
+    },
+
+    // Raw Juice
+    { id: "juice-ko", name: "Kale Original", price: 45000, category: "Raw Juice", availability: "available", itemType: "standard" },
+    { id: "juice-km", name: "Kale Manggo", price: 50000, category: "Raw Juice", availability: "available", itemType: "standard" },
+    { id: "juice-kg", name: "Kale Guava", price: 50000, category: "Raw Juice", availability: "available", itemType: "standard" },
+    { id: "juice-kml", name: "Kale Melon", price: 50000, category: "Raw Juice", availability: "available", itemType: "standard" },
+    { id: "juice-kc", name: "Kale Carrot", price: 50000, category: "Raw Juice", availability: "available", itemType: "standard" },
+    { id: "juice-kb", name: "Kale Beet", price: 50000, category: "Raw Juice", availability: "available", itemType: "standard" },
+    { id: "juice-tu", name: "Tumericano", price: 40000, category: "Raw Juice", availability: "available", itemType: "standard" },
+    { id: "juice-ro", name: "Romaine Orange", price: 45000, category: "Raw Juice", availability: "available", itemType: "standard" },
+
+    // Beverage
+    { id: "bev-it", name: "Iced Tea", price: 25000, category: "Beverage", availability: "available", itemType: "standard" },
+    { id: "bev-ilt", name: "Ice Lemon Tea", price: 30000, category: "Beverage", availability: "available", itemType: "standard" },
+    { id: "bev-ilyt", name: "Ice Lychee Tea", price: 35000, category: "Beverage", availability: "available", itemType: "standard" },
+    { id: "bev-l", name: "Lemonade", price: 35000, category: "Beverage", availability: "available", itemType: "standard" },
+    { id: "bev-iw", name: "Infuse Water", price: 20000, category: "Beverage", availability: "available", itemType: "standard" },
+
+    // Milkshake
+    { id: "milk-c", name: "Milkshake Coklat", price: 40000, category: "Milkshake", availability: "available", itemType: "standard" },
+    { id: "milk-rv", name: "Milkshake Red Velvet", price: 40000, category: "Milkshake", availability: "available", itemType: "standard" },
+    { id: "milk-t", name: "Milkshake Taro", price: 40000, category: "Milkshake", availability: "available", itemType: "standard" },
+    { id: "milk-m", name: "Milkshake Matcha", price: 40000, category: "Milkshake", availability: "available", itemType: "standard" },
+    { id: "milk-b", name: "Milkshake Banana", price: 40000, category: "Milkshake", availability: "available", itemType: "standard" },
 ];
 
 const initialOrders: Order[] = [];
