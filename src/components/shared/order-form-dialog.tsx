@@ -786,4 +786,3 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, on
         </div>
     )
 };
-
