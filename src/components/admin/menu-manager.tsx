@@ -6,7 +6,7 @@ import { useState }from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { PlusCircle, Trash, Pencil } from "lucide-react";
+import { PlusCircle, Trash, Pencil, PercentCircle } from "lucide-react";
 import { format, parseISO } from "date-fns";
 
 import { Button } from "@/components/ui/button";
@@ -103,6 +103,37 @@ export default function MenuManager() {
   const refreshStateFromDataManager = () => {
       setItems([...dataManager.menuItems]);
   }
+
+  const isDiscountActive = (item: MenuItem) => {
+    if (!item.discount) return false;
+    const now = new Date();
+    const { startDate, endDate, percentage } = item.discount;
+    if (!percentage || percentage <= 0) return false;
+  
+    // If no dates, it's always active as long as there is a percentage
+    if (!startDate && !endDate) return true;
+    
+    // Have to handle dates being possibly undefined
+    const start = startDate ? new Date(startDate) : null;
+    const end = endDate ? new Date(endDate) : null;
+  
+    if (start && end) {
+      // Set end date to the end of the day
+      end.setHours(23, 59, 59, 999);
+      return now >= start && now <= end;
+    }
+    if (start && !end) {
+      return now >= start;
+    }
+    if (!start && end) {
+      // Set end date to the end of the day
+      end.setHours(23, 59, 59, 999);
+      return now <= end;
+    }
+  
+    return true; // Active if percentage exists but dates are partial/invalid
+  };
+  
 
   const onSubmit = (data: MenuFormValues) => {
     let newMenuItem: MenuItem;
@@ -252,7 +283,17 @@ export default function MenuManager() {
             <TableBody>
               {items.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell className="font-medium">{item.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex items-center gap-2">
+                        <span>{item.name}</span>
+                        {isDiscountActive(item) && (
+                            <Badge variant="destructive" className="flex items-center gap-1">
+                                <PercentCircle className="h-3 w-3"/>
+                                {item.discount?.percentage}%
+                            </Badge>
+                        )}
+                    </div>
+                  </TableCell>
                   <TableCell>
                     <Badge variant={item.itemType === 'steak' ? 'default' : 'secondary'}>{item.itemType}</Badge>
                   </TableCell>
@@ -285,7 +326,15 @@ export default function MenuManager() {
             <div key={item.id} className="p-4 border rounded-lg space-y-3">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="font-bold">{item.name}</p>
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="font-bold">{item.name}</p>
+                    {isDiscountActive(item) && (
+                        <Badge variant="destructive" className="flex items-center gap-1">
+                            <PercentCircle className="h-3 w-3"/>
+                            {item.discount?.percentage}%
+                        </Badge>
+                    )}
+                  </div>
                   <Badge variant={item.itemType === 'steak' ? 'default' : 'secondary'}>{item.itemType}</Badge>
                 </div>
                 <div className="flex items-center">
