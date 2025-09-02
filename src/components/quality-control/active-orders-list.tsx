@@ -4,7 +4,6 @@
 import { useState, useEffect } from "react";
 import { dataManager, type Order, type MenuItem, type KitchenStatus } from "@/lib/data";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -73,7 +72,7 @@ export default function ActiveOrdersList() {
 
 
   const OrderCard = ({ order }: { order: Order }) => (
-    <Card className={cn(order.kitchenStatus === 'in-progress' && 'border-blue-500')}>
+    <Card className={cn("flex flex-col", order.kitchenStatus === 'in-progress' && 'border-blue-500')}>
         <CardHeader className="pb-3">
             <div className="flex justify-between items-start">
                 <div>
@@ -91,7 +90,7 @@ export default function ActiveOrdersList() {
                 </div>
             </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex-1 flex flex-col justify-between">
             <div className="space-y-4">
                 {order.items.map(item => {
                     const menuItem = menuItems.find(m => m.id === item.menuItemId);
@@ -99,7 +98,7 @@ export default function ActiveOrdersList() {
                         <div key={item.id} className="p-3 rounded-md bg-secondary/50">
                             <h4 className="font-semibold">{menuItem?.name} x{item.quantity}</h4>
                             {item.notes && <p className="text-xs text-muted-foreground italic">Catatan: {item.notes}</p>}
-                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mt-2">
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2 mt-2">
                                 {Array.from({ length: item.quantity }).map((_, index) => (
                                     <div key={index} className="flex items-center space-x-2 p-2 rounded-md bg-background">
                                         <Checkbox 
@@ -125,11 +124,11 @@ export default function ActiveOrdersList() {
   );
 
   return (
-    <div className="space-y-4 h-[calc(100vh-220px)] overflow-y-auto pr-2">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 h-[calc(100vh-220px)] overflow-y-auto pr-2">
         {activeOrders.length > 0 ? activeOrders.map(order => (
             <OrderCard key={order.id} order={order} />
         )) : (
-        <Card>
+        <Card className="col-span-full">
             <CardContent className="pt-6">
                 <p className="text-center text-muted-foreground">Tidak ada pesanan aktif.</p>
             </CardContent>
@@ -138,5 +137,3 @@ export default function ActiveOrdersList() {
     </div>
   );
 }
-
-    
