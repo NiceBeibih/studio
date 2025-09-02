@@ -24,7 +24,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Role } from "@/lib/auth";
 import { format } from "date-fns";
@@ -245,7 +245,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
                         </SheetTrigger>
                         <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
                             <SheetHeader>
-                                <SheetTitle className="sr-only">Main Navigation</SheetTitle>
+                                <SheetTitle className="sr-only">Navigasi Utama</SheetTitle>
                             </SheetHeader>
                             <NavContent />
                         </SheetContent>
