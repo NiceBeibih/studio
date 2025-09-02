@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { ScrollArea } from "../ui/scroll-area";
+import { Separator } from "../ui/separator";
 
 const formSchema = z.object({
   id: z.string().optional(),
@@ -236,44 +237,87 @@ export default function MenuManager() {
         </div>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Info</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell className="font-medium">{item.name}</TableCell>
-                <TableCell>
-                  <Badge variant={item.itemType === 'steak' ? 'default' : 'secondary'}>{item.itemType}</Badge>
-                </TableCell>
-                <TableCell>
-                  {item.itemType === 'standard' && `Rp${(item.price || 0).toLocaleString('id-ID')}`}
-                  {item.itemType === 'steak' && item.pricingMethod === 'per_item' && `Rp${(item.price || 0).toLocaleString('id-ID')}`}
-                  {item.itemType === 'steak' && item.pricingMethod === 'per_kg' && `Rp${(item.pricePerKg || 0).toLocaleString('id-ID')}/kg`}
-                </TableCell>
-                <TableCell>
-                  {item.itemType === 'standard' && `Stock: ${item.stock}`}
-                  {item.itemType === 'steak' && `${item.variant}, ${item.sideDishCount} side dishes`}
-                </TableCell>
-                <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" onClick={() => handleOpenForm(item)}>
-                        <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDeleteItem(item.id)}>
-                        <Trash className="h-4 w-4 text-destructive" />
-                    </Button>
-                </TableCell>
+        {/* Desktop View */}
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>Info</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {items.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell className="font-medium">{item.name}</TableCell>
+                  <TableCell>
+                    <Badge variant={item.itemType === 'steak' ? 'default' : 'secondary'}>{item.itemType}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {item.itemType === 'standard' && `Rp${(item.price || 0).toLocaleString('id-ID')}`}
+                    {item.itemType === 'steak' && item.pricingMethod === 'per_item' && `Rp${(item.price || 0).toLocaleString('id-ID')}`}
+                    {item.itemType === 'steak' && item.pricingMethod === 'per_kg' && `Rp${(item.pricePerKg || 0).toLocaleString('id-ID')}/kg`}
+                  </TableCell>
+                  <TableCell>
+                    {item.itemType === 'standard' && `Stock: ${item.stock}`}
+                    {item.itemType === 'steak' && `${item.variant}, ${item.sideDishCount} side dishes`}
+                  </TableCell>
+                  <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => handleOpenForm(item)}>
+                          <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteItem(item.id)}>
+                          <Trash className="h-4 w-4 text-destructive" />
+                      </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Mobile View */}
+        <div className="block md:hidden space-y-4">
+          {items.map((item) => (
+            <div key={item.id} className="p-4 border rounded-lg space-y-3">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="font-bold">{item.name}</p>
+                  <Badge variant={item.itemType === 'steak' ? 'default' : 'secondary'}>{item.itemType}</Badge>
+                </div>
+                <div className="flex items-center">
+                  <Button variant="ghost" size="icon" onClick={() => handleOpenForm(item)}>
+                      <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDeleteItem(item.id)}>
+                      <Trash className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              </div>
+              <Separator />
+              <div className="text-sm space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Price:</span>
+                  <span className="font-medium">
+                    {item.itemType === 'standard' && `Rp${(item.price || 0).toLocaleString('id-ID')}`}
+                    {item.itemType === 'steak' && item.pricingMethod === 'per_item' && `Rp${(item.price || 0).toLocaleString('id-ID')}`}
+                    {item.itemType === 'steak' && item.pricingMethod === 'per_kg' && `Rp${(item.pricePerKg || 0).toLocaleString('id-ID')}/kg`}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Info:</span>
+                  <span className="font-medium text-right">
+                    {item.itemType === 'standard' && `Stock: ${item.stock}`}
+                    {item.itemType === 'steak' && `${item.variant}, ${item.sideDishCount} side dishes`}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </CardContent>
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
@@ -389,5 +433,3 @@ export default function MenuManager() {
     </Card>
   );
 }
-
-
