@@ -10,12 +10,6 @@ import { Checkbox } from "../ui/checkbox";
 import { formatDistanceToNow } from 'date-fns';
 import { id } from 'date-fns/locale';
 
-const kitchenStatusVariant: Record<KitchenStatus, 'default' | 'secondary' | 'destructive'> = {
-    pending: 'secondary',
-    'in-progress': 'default',
-    ready: 'default'
-};
-
 const kitchenStatusText: Record<KitchenStatus, string> = {
     pending: 'Menunggu',
     'in-progress': 'Disiapkan',
@@ -24,18 +18,16 @@ const kitchenStatusText: Record<KitchenStatus, string> = {
 
 export default function KitchenAvailabilityManager() {
   const [activeOrders, setActiveOrders] = useState<Order[]>([]);
-  const [completedOrders, setCompletedOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const { toast } = useToast();
 
   useEffect(() => {
     const fetchAndSetData = () => {
         const allOpenOrders = dataManager.orders
-            .filter(o => o.status === 'open')
-            .sort((a, b) => a.updatedAt.getTime() - b.updatedAt.getTime());
+            .filter(o => o.status === 'open' && o.kitchenStatus !== 'ready')
+            .sort((a, b) => (a.updatedAt?.getTime() ?? 0) - (b.updatedAt?.getTime() ?? 0));
 
-        setActiveOrders(allOpenOrders.filter(o => o.kitchenStatus !== 'ready'));
-        setCompletedOrders(allOpenOrders.filter(o => o.kitchenStatus === 'ready'));
+        setActiveOrders(allOpenOrders);
         setMenuItems([...dataManager.menuItems]);
     };
 
@@ -150,46 +142,16 @@ export default function KitchenAvailabilityManager() {
   );
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-        <div className="md:col-span-2">
-             <Card>
-                <CardHeader>
-                    <CardTitle>Pesanan Aktif</CardTitle>
-                    <CardDescription>Pesanan yang perlu disiapkan. Tandai setiap item setelah selesai.</CardDescription>
-                </CardHeader>
-            </Card>
-            <div className="space-y-4 mt-4 h-[calc(100vh-220px)] overflow-y-auto pr-2">
-                 {activeOrders.length > 0 ? activeOrders.map(order => (
-                    <OrderCard key={order.id} order={order} />
-                )) : (
-                    <Card>
-                        <CardContent className="pt-6">
-                            <p className="text-center text-muted-foreground">Tidak ada pesanan aktif.</p>
-                        </CardContent>
-                    </Card>
-                )}
-            </div>
-        </div>
-
-        <div className="md:col-span-1">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Selesai Dibuat</CardTitle>
-                    <CardDescription>Pesanan yang siap diantar.</CardDescription>
-                </CardHeader>
-            </Card>
-            <div className="space-y-4 mt-4 h-[calc(100vh-220px)] overflow-y-auto pr-2">
-                {completedOrders.length > 0 ? completedOrders.map(order => (
-                    <OrderCard key={order.id} order={order} />
-                )) : (
-                     <Card>
-                        <CardContent className="pt-6">
-                            <p className="text-center text-muted-foreground">Belum ada pesanan yang selesai.</p>
-                        </CardContent>
-                    </Card>
-                )}
-            </div>
-        </div>
+    <div className="space-y-4 h-[calc(100vh-220px)] overflow-y-auto pr-2">
+        {activeOrders.length > 0 ? activeOrders.map(order => (
+        <OrderCard key={order.id} order={order} />
+        )) : (
+        <Card>
+            <CardContent className="pt-6">
+                <p className="text-center text-muted-foreground">Tidak ada pesanan aktif.</p>
+            </CardContent>
+        </Card>
+        )}
     </div>
   );
 }

@@ -22,6 +22,7 @@ import {
   CalendarClock,
   Clock,
   TrendingUp,
+  ClipboardCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -57,7 +58,8 @@ const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }
       { href: "/stock-keeper", label: "Stock Management", icon: <Package className="w-5 h-5" /> },
   ],
   'quality-control-kitchen': [
-      { href: "/quality-control/kitchen", label: "Kitchen Availability", icon: <CheckCircle2 className="w-5 h-5" /> },
+      { href: "/quality-control/kitchen", label: "Active Orders", icon: <CheckCircle2 className="w-5 h-5" /> },
+      { href: "/quality-control/kitchen/completed", label: "Completed Orders", icon: <ClipboardCheck className="w-5 h-5" /> },
   ]
 };
 
