@@ -24,7 +24,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Role } from "@/lib/auth";
 import { format } from "date-fns";
@@ -84,7 +84,6 @@ const HeaderClock = () => {
 
 const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
   const [userRole, setUserRole] = useState<Role | null>(null);
-  const [isMounted, setIsMounted] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -99,43 +98,42 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
   }, []);
   
   useEffect(() => {
-    setIsMounted(true);
     const role = localStorage.getItem("userRole") as Role;
     if (!role) {
       router.replace("/");
-    } else {
-      setUserRole(role);
+      return;
+    }
+    
+    setUserRole(role);
 
-      let baseRolePath: string;
-      let navRole: NavRole;
+    let baseRolePath: string;
+    let navRole: NavRole;
 
-      if (role.startsWith('stock-keeper')) {
+    if (role.startsWith('stock-keeper')) {
         navRole = 'stock-keeper';
         baseRolePath = `/${navRole}`;
-      } else if (role.startsWith('quality-control')) {
+    } else if (role.startsWith('quality-control')) {
         navRole = 'quality-control-kitchen';
         baseRolePath = `/quality-control/kitchen`;
-      } else {
+    } else {
         navRole = role as NavRole;
         baseRolePath = `/${navRole}`;
-      }
+    }
 
-      let allowedPaths = navItems[navRole]?.map((item) => item.href) || [];
-      allowedPaths.push(baseRolePath);
-      
-      // Special cases for root paths
-      if (role === 'admin' && pathname === '/admin') allowedPaths.push('/admin');
-      if (role === 'waitstaff' && pathname === '/waitstaff') allowedPaths.push('/waitstaff');
-      if (role === 'cashier' && pathname === '/cashier') allowedPaths.push('/cashier', '/cashier/billing');
-      if (role.startsWith('stock-keeper') && pathname === '/stock-keeper') allowedPaths.push('/stock-keeper');
-      if (role.startsWith('quality-control') && pathname === '/quality-control') allowedPaths.push('/quality-control', '/quality-control/kitchen');
+    let allowedPaths = navItems[navRole]?.map((item) => item.href) || [];
+    allowedPaths.push(baseRolePath);
+    
+    // Special cases for root paths that should also be allowed
+    if (role === 'admin' && pathname === '/admin') allowedPaths.push('/admin');
+    if (role === 'waitstaff' && pathname === '/waitstaff') allowedPaths.push('/waitstaff');
+    if (role === 'cashier' && pathname === '/cashier') allowedPaths.push('/cashier', '/cashier/billing');
+    if (role.startsWith('stock-keeper') && pathname === '/stock-keeper') allowedPaths.push('/stock-keeper');
+    if (role.startsWith('quality-control') && pathname === '/quality-control') allowedPaths.push('/quality-control', '/quality-control/kitchen');
 
-
-      const isAllowed = allowedPaths.some(p => pathname.startsWith(p));
-      
-      if (!isAllowed) {
-         router.replace(baseRolePath);
-      }
+    const isAllowed = allowedPaths.some(p => pathname.startsWith(p));
+    
+    if (!isAllowed) {
+        router.replace(baseRolePath);
     }
   }, [router, pathname]);
 
@@ -145,7 +143,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
     router.replace("/");
   };
 
-  if (!isMounted || !userRole) {
+  if (!userRole) {
     return (
         <div className="flex items-center justify-center h-screen bg-background">
             <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-primary"></div>
@@ -247,7 +245,7 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
                         </SheetTrigger>
                         <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
                             <SheetHeader>
-                                <SheetTitle className={cn("sr-only")}>Main Navigation</SheetTitle>
+                                <SheetTitle className="sr-only">Main Navigation</SheetTitle>
                             </SheetHeader>
                             <NavContent />
                         </SheetContent>

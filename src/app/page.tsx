@@ -13,47 +13,46 @@ import { authenticateUser } from "@/lib/auth";
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [isMounted, setIsMounted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
-    setIsMounted(true);
+    // Clear any existing session data when the login page loads
     localStorage.removeItem("userRole");
     localStorage.removeItem("username");
   }, []);
 
   const handleLogin = async () => {
-    if (username && password) {
-      const authenticatedUser = await authenticateUser(username, password);
-      if (authenticatedUser) {
-        localStorage.setItem("userRole", authenticatedUser.role);
-        localStorage.setItem("username", authenticatedUser.username);
-        
-        let targetPath = `/${authenticatedUser.role}`;
+    if (!username || !password) return;
+    
+    setIsLoading(true);
 
-        // Handle special routing cases
-        if (authenticatedUser.role.startsWith('stock-keeper')) {
-          targetPath = '/stock-keeper';
-        } else if (authenticatedUser.role.startsWith('quality-control')) {
-          targetPath = '/quality-control/kitchen';
-        }
-        
-        router.push(targetPath);
+    const authenticatedUser = await authenticateUser(username, password);
+    if (authenticatedUser) {
+      localStorage.setItem("userRole", authenticatedUser.role);
+      localStorage.setItem("username", authenticatedUser.username);
+      
+      let targetPath = `/${authenticatedUser.role}`;
 
-      } else {
-        toast({
-          title: "Login Failed",
-          description: "Invalid username or password.",
-          variant: "destructive",
-        });
+      // Handle special routing cases
+      if (authenticatedUser.role.startsWith('stock-keeper')) {
+        targetPath = '/stock-keeper';
+      } else if (authenticatedUser.role.startsWith('quality-control')) {
+        targetPath = '/quality-control/kitchen';
       }
+      
+      router.push(targetPath);
+
+    } else {
+      toast({
+        title: "Login Failed",
+        description: "Invalid username or password.",
+        variant: "destructive",
+      });
+      setIsLoading(false);
     }
   };
-
-  if (!isMounted) {
-    return null; // or a loading spinner
-  }
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background">
@@ -74,6 +73,7 @@ export default function LoginPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               onKeyUp={(e) => e.key === 'Enter' && handleLogin()}
+              disabled={isLoading}
              />
           </div>
           <div className="space-y-2">
@@ -84,12 +84,13 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onKeyUp={(e) => e.key === 'Enter' && handleLogin()}
+              disabled={isLoading}
              />
           </div>
         </CardContent>
         <CardFooter>
-          <Button className="w-full" onClick={handleLogin} disabled={!username || !password}>
-            Login
+          <Button className="w-full" onClick={handleLogin} disabled={!username || !password || isLoading}>
+            {isLoading ? "Logging in..." : "Login"}
           </Button>
         </CardFooter>
       </Card>
