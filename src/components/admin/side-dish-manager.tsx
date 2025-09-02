@@ -95,29 +95,49 @@ export default function SideDishManager() {
         </div>
       </CardHeader>
       <CardContent>
-        <Table>
-            <TableHeader>
-                <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {sideDishes.map((item) => (
-                <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell className="text-right">
+        {/* Desktop View */}
+        <div className="hidden md:block">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {sideDishes.map((item) => (
+                    <TableRow key={item.id}>
+                        <TableCell className="font-medium">{item.name}</TableCell>
+                        <TableCell className="text-right">
+                            <Button variant="ghost" size="icon" onClick={() => handleOpenForm(item)}>
+                                <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => handleDeleteItem(item.id)}>
+                                <Trash className="h-4 w-4 text-destructive" />
+                            </Button>
+                        </TableCell>
+                    </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </div>
+
+        {/* Mobile View */}
+        <div className="block md:hidden space-y-3">
+            {sideDishes.map((item) => (
+                <div key={item.id} className="flex justify-between items-center p-4 border rounded-lg">
+                    <p className="font-medium">{item.name}</p>
+                    <div>
                         <Button variant="ghost" size="icon" onClick={() => handleOpenForm(item)}>
                             <Pencil className="h-4 w-4" />
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => handleDeleteItem(item.id)}>
                             <Trash className="h-4 w-4 text-destructive" />
                         </Button>
-                    </TableCell>
-                </TableRow>
-                ))}
-            </TableBody>
-        </Table>
+                    </div>
+                </div>
+            ))}
+        </div>
       </CardContent>
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
@@ -141,3 +161,4 @@ export default function SideDishManager() {
     </Card>
   );
 }
+
