@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, type ReactNode, Fragment } from "react";
@@ -20,6 +21,7 @@ import {
   ShoppingCart,
   CalendarClock,
   Clock,
+  TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -43,6 +45,7 @@ const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }
   waitstaff: [
     { href: "/waitstaff", label: "Orders", icon: <ClipboardList className="w-5 h-5" /> },
     { href: "/waitstaff/reservations", label: "Reservations", icon: <CalendarClock className="w-5 h-5" /> },
+    { href: "/waitstaff/performance", label: "Performance", icon: <TrendingUp className="w-5 h-5" /> },
   ],
   cashier: [
     { href: "/cashier/billing", label: "Billing", icon: <Printer className="w-5 h-5" /> },

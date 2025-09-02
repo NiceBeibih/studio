@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -17,8 +18,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, PackageOpen, List, ShoppingCart, Users } from "lucide-react";
-import type { Order, TableData } from "@/lib/data";
+import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, PackageOpen, List, ShoppingCart, Users, Check, Clock } from "lucide-react";
+import type { Order, TableData, OrderItemStatus } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,23 @@ const addExtraTableSchema = z.object({
 
 type ReservationFormValues = z.infer<typeof reservationFormSchema>;
 type AddExtraTableFormValues = z.infer<typeof addExtraTableSchema>;
+
+const getKitchenStatusBadge = (items: { status: OrderItemStatus }[]) => {
+    if (!items || items.length === 0) return null;
+
+    const completedCount = items.filter(i => i.status === 'completed').length;
+    const totalCount = items.length;
+
+    if (completedCount === totalCount) {
+        return <Badge variant="default" className="bg-green-600 absolute -top-2 -right-2 text-xs p-1 h-auto"><Check className="w-3 h-3"/></Badge>;
+    }
+    
+    if (completedCount > 0) {
+        return <Badge variant="secondary" className="absolute -top-2 -right-2 text-xs p-1 h-auto"><Clock className="w-3 h-3 mr-1"/>{completedCount}/{totalCount}</Badge>
+    }
+
+    return null;
+}
 
 
 export default function OrderStation() {
@@ -113,6 +131,7 @@ export default function OrderStation() {
   const onReservationSubmit = (data: ReservationFormValues) => {
     const mainTable = data.tables[0];
     const mergedTables = data.tables.slice(1);
+    const username = localStorage.getItem("username") || "unknown";
 
     const newReservation: Order = {
         id: `RES-${dataManager.orderCounter}`,
@@ -121,11 +140,14 @@ export default function OrderStation() {
         customer: { name: data.customerName },
         items: [],
         status: 'reserved',
+        kitchenStatus: 'pending',
         subtotal: 0,
         tax: 0,
         total: 0,
         totalDiscount: 0,
+        createdBy: username,
         createdAt: new Date(),
+        updatedAt: new Date(),
         reservationTime: data.reservationTime,
         notes: data.notes,
         mergedWith: mergedTables.length > 0 ? mergedTables : undefined,
@@ -342,15 +364,17 @@ export default function OrderStation() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {activeTakeawayOrders.map((order) => (
-                <button
-                  key={order.id}
-                  onClick={() => openTakeawayOrder(order)}
-                  className="p-4 rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all bg-primary/20 border-primary text-primary"
-                >
-                  <PackageOpen className="h-6 w-6 md:h-8 md:w-8 mb-2" />
-                  <span className="font-bold font-headline text-base md:text-lg text-center">{order.table}</span>
-                  <span className="text-xs text-center">{order.customer.name}</span>
-                </button>              
+                <div key={order.id} className="relative">
+                  <button
+                    onClick={() => openTakeawayOrder(order)}
+                    className="p-4 w-full h-full rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all bg-primary/20 border-primary text-primary"
+                  >
+                    <PackageOpen className="h-6 w-6 md:h-8 md:w-8 mb-2" />
+                    <span className="font-bold font-headline text-base md:text-lg text-center">{order.table}</span>
+                    <span className="text-xs text-center">{order.customer.name}</span>
+                  </button>              
+                  {getKitchenStatusBadge(order.items)}
+                </div>
               ))}
             </div>
           </CardContent>
@@ -383,33 +407,35 @@ export default function OrderStation() {
                     }
 
                     return (
-                        <button
-                        key={table.id}
-                        onClick={() => openOrderForTable(table.name)}
-                        className={cn(
-                            "p-4 rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all relative",
-                            status === 'open' && "bg-primary/20 border-primary text-primary",
-                            status === 'reserved' && "bg-accent/20 border-accent text-accent",
-                            !status && "bg-card hover:border-primary/50"
-                        )}
-                        >
-                        {order?.mergedWith && order.mergedWith.length > 0 && (
-                            <Badge variant="secondary" className="absolute top-2 right-2">
-                            <Merge className="w-3 h-3 mr-1" />
-                            {order.mergedWith.length + 1}
-                            </Badge>
-                        )}
-                        {status === 'reserved' && (
-                            <Badge variant="secondary" className="absolute top-2 left-2 bg-accent/80 text-accent-foreground flex items-center gap-1">
-                            <CalendarClock className="w-3 h-3" />
-                            <span className='text-accent'>{order.reservationTime}</span>
-                            </Badge>
-                        )}
-                        <Utensils className="h-6 w-6 md:h-8 md:w-8 mb-2" />
-                        <span className="font-bold font-headline text-base md:text-lg text-center">{tableDisplayName}</span>
-                        {status === 'open' && <span className="text-xs text-center flex items-center gap-1"><Users className="w-3 h-3"/>{order.pax} orang</span>}
-                        {status === 'reserved' && <span className="text-xs text-center text-accent">{order.customer.name} ({order.pax} pax)</span>}
-                        </button>
+                        <div key={table.id} className="relative">
+                            <button
+                            onClick={() => openOrderForTable(table.name)}
+                            className={cn(
+                                "p-4 w-full h-full rounded-lg border-2 flex flex-col items-center justify-center aspect-square transition-all",
+                                status === 'open' && "bg-primary/20 border-primary text-primary",
+                                status === 'reserved' && "bg-accent/20 border-accent text-accent",
+                                !status && "bg-card hover:border-primary/50"
+                            )}
+                            >
+                                {order?.mergedWith && order.mergedWith.length > 0 && (
+                                    <Badge variant="secondary" className="absolute top-2 right-2">
+                                    <Merge className="w-3 h-3 mr-1" />
+                                    {order.mergedWith.length + 1}
+                                    </Badge>
+                                )}
+                                {status === 'reserved' && (
+                                    <Badge variant="secondary" className="absolute top-2 left-2 bg-accent/80 text-accent-foreground flex items-center gap-1">
+                                    <CalendarClock className="w-3 h-3" />
+                                    <span className='text-accent'>{order.reservationTime}</span>
+                                    </Badge>
+                                )}
+                                <Utensils className="h-6 w-6 md:h-8 md:w-8 mb-2" />
+                                <span className="font-bold font-headline text-base md:text-lg text-center">{tableDisplayName}</span>
+                                {status === 'open' && <span className="text-xs text-center flex items-center gap-1"><Users className="w-3 h-3"/>{order.pax} orang</span>}
+                                {status === 'reserved' && <span className="text-xs text-center text-accent">{order.customer.name} ({order.pax} pax)</span>}
+                            </button>
+                             {status === 'open' && getKitchenStatusBadge(order!.items)}
+                        </div>
                     );
                 })}
             </div>
@@ -469,6 +495,7 @@ export default function OrderStation() {
                                         <Trash className="h-3 w-3" />
                                     </Button>
                                 )}
+                                {status === 'open' && getKitchenStatusBadge(order!.items)}
                             </div>
                         );
                     })}
@@ -527,3 +554,4 @@ export default function OrderStation() {
     
 
     
+

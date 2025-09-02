@@ -48,6 +48,7 @@ export type SideDish = {
     name: string;
 };
 
+export type OrderItemStatus = 'pending' | 'completed';
 
 export type OrderItem = {
   id: string; // Unique ID for each item in the order
@@ -56,6 +57,7 @@ export type OrderItem = {
   price: number; // Price after discount and/or weight calculation
   originalPrice: number; // Original price before any modifications
   discountAmount: number; // Total discount for this line item
+  status: OrderItemStatus;
   notes?: string;
   // Steak-specific details
   cookingLevel?: CookingLevel;
@@ -73,6 +75,8 @@ export type TableData = {
 
 export type PaymentMethod = 'credit-card' | 'debit-card' | 'qris' | 'cash' | 'bank-transfer';
 
+export type KitchenStatus = 'pending' | 'in-progress' | 'ready';
+
 export type Order = {
   id: string;
   table: string;
@@ -85,11 +89,14 @@ export type Order = {
   };
   items: OrderItem[];
   status: "open" | "closed" | "reserved";
+  kitchenStatus: KitchenStatus;
   subtotal: number;
   tax: number;
   total: number;
   totalDiscount: number;
+  createdBy: string; // username of waitstaff
   createdAt: Date;
+  updatedAt: Date;
   paymentMethod?: PaymentMethod;
   reservationTime?: string;
   reservationDateTime?: Date;
@@ -182,6 +189,7 @@ class UserManager {
     this.users = [
         { id: 'admin', username: 'admin', role: 'admin', password: '123' },
         { id: 'waiter1', username: 'pramusaji1', role: 'waitstaff', password: '123' },
+        { id: 'waiter2', username: 'pramusaji2', role: 'waitstaff', password: '123' },
         { id: 'cashier1', username: 'kasir1', role: 'cashier', password: '123' },
         { id: 'sk-kitchen', username: 'skkitchen', role: 'stock-keeper-kitchen', password: '123' },
         { id: 'sk-floor', username: 'skfloor', role: 'stock-keeper-floor', password: '123' },
@@ -210,7 +218,7 @@ class DataManager {
         this.steakSideDishes = JSON.parse(JSON.stringify(initialSideDishes));
 
         this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
-            if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'reservationDateTime') {
+            if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'updatedAt' || key === 'reservationDateTime') {
                 return new Date(value);
             }
             return value;
@@ -232,7 +240,7 @@ class DataManager {
         ];
         
         this.orders = JSON.parse(JSON.stringify(initialOrders), (key, value) => {
-            if (key === 'createdAt' || key === 'reservationDateTime') {
+            if (key === 'createdAt' || key === 'updatedAt' || key === 'reservationDateTime') {
                 return new Date(value);
             }
             return value;
@@ -289,7 +297,7 @@ class DataManager {
         this.orders = [];
         this.orderCounter = 1; // Reset order counter
         this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
-             if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'reservationDateTime') {
+             if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'updatedAt' || key === 'reservationDateTime') {
                 return new Date(value);
             }
             return value;

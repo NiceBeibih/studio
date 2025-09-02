@@ -27,7 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, MinusCircle, Plus, Minus } from "lucide-react";
-import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem, SideDish } from "@/lib/data";
+import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem, SideDish, KitchenStatus } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
@@ -155,7 +155,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
     const existingItem = currentOrderItems.find(i => i.menuItemId === menuItem.id && !i.cookingLevel); // Ensure it's not a steak
     if (existingItem) {
       // Just increment quantity
-      setCurrentOrderItems(prev => prev.map(i => i.id === existingItem.id ? { ...i, quantity: i.quantity + 1 } : i));
+      setCurrentOrderItems(prev => prev.map(i => i.id === existingItem.id ? { ...i, quantity: i.quantity + 1, status: 'pending' } : i));
     } else {
       // Add new standard item
       const discountActive = isDiscountActive(menuItem);
@@ -171,6 +171,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
         price: priceAfterDiscount,
         originalPrice,
         discountAmount,
+        status: 'pending',
       };
       setCurrentOrderItems(prev => [...prev, newOrderItem]);
     }
@@ -180,7 +181,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
      setCurrentOrderItems(prev => {
         const existing = prev.find(i => i.id === itemId);
         if (existing && existing.quantity > 1) {
-            return prev.map(i => i.id === itemId ? {...i, quantity: i.quantity - 1} : i);
+            return prev.map(i => i.id === itemId ? {...i, quantity: i.quantity - 1, status: 'pending'} : i);
         }
         return prev.filter(i => i.id !== itemId);
      });
@@ -222,7 +223,8 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
       cookingLevel: data.cookingLevel,
       sideDishes: data.sideDishes,
       weightKg: weightValue,
-      notes: data.notes
+      notes: data.notes,
+      status: 'pending'
     };
 
     setCurrentOrderItems(prev => [...prev, newSteakOrderItem]);
@@ -239,22 +241,35 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
     return { subtotal, totalDiscount, tax, total };
   }
 
+    const getKitchenStatus = (items: OrderItem[]): KitchenStatus => {
+        if (items.length === 0) return 'pending';
+        const allCompleted = items.every(item => item.status === 'completed');
+        if (allCompleted) return 'ready';
+        const anyCompleted = items.some(item => item.status === 'completed');
+        if (anyCompleted) return 'in-progress';
+        return 'pending';
+    }
+
+
   const onOrderSubmit = (data: OrderFormValues) => {
     if (currentOrderItems.length === 0) {
         toast({ title: "Empty Order", description: "Please add at least one item to the order.", variant: "destructive" });
         return;
     }
     const { subtotal, totalDiscount, tax, total } = calculateTotals();
+    const username = localStorage.getItem("username") || "unknown";
 
     if (orderToEdit) {
         const updatedOrder: Order = {
             ...orderToEdit,
             pax: data.pax,
             status: 'open',
+            kitchenStatus: getKitchenStatus(currentOrderItems),
             customer: { name: data.customerName, phone: data.customerPhone || '', type: data.customerType, location: data.customerLocation || '' },
             items: currentOrderItems,
             subtotal, totalDiscount, tax, total,
             notes: data.notes,
+            updatedAt: new Date(),
         };
         dataManager.orders = dataManager.orders.map(o => o.id === orderToEdit.id ? updatedOrder : o);
         toast({ title: "Success", description: "Order updated successfully." });
@@ -266,13 +281,16 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
             customer: { name: data.customerName, phone: data.customerPhone || '', type: data.customerType, location: data.customerLocation || '' },
             items: currentOrderItems,
             status: 'open',
+            kitchenStatus: 'pending',
             subtotal, totalDiscount, tax, total,
+            createdBy: username,
             createdAt: new Date(),
+            updatedAt: new Date(),
             notes: data.notes,
         };
         dataManager.orders.push(newOrder);
         dataManager.orderCounter++;
-        toast({ title: "Success", description: "New order created." });
+        toast({ title: "Success", description: "New order created and sent to kitchen." });
     }
     
     onOrderUpdate();
