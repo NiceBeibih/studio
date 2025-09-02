@@ -295,7 +295,7 @@ export default function StockKeeperStation() {
                     {/* Desktop Table */}
                     <div className="hidden md:block">
                         <ScrollArea className="h-[65vh]">
-                            <Table stickyHeader>
+                            <Table>
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="w-[25%]">Item</TableHead>
