@@ -54,6 +54,8 @@ export type OrderItem = {
   id: string; // Unique ID for each item in the order
   menuItemId: string;
   quantity: number;
+  completedQuantity: number; // How many of the quantity are completed
+  completedQuantities: number[]; // Array of indices for completed items
   price: number; // Price after discount and/or weight calculation
   originalPrice: number; // Original price before any modifications
   discountAmount: number; // Total discount for this line item

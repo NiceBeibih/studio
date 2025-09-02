@@ -172,6 +172,8 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
         originalPrice,
         discountAmount,
         status: 'pending',
+        completedQuantity: 0,
+        completedQuantities: [],
       };
       setCurrentOrderItems(prev => [...prev, newOrderItem]);
     }
@@ -224,7 +226,9 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
       sideDishes: data.sideDishes,
       weightKg: weightValue,
       notes: data.notes,
-      status: 'pending'
+      status: 'pending',
+      completedQuantity: 0,
+      completedQuantities: [],
     };
 
     setCurrentOrderItems(prev => [...prev, newSteakOrderItem]);
@@ -243,10 +247,13 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
 
     const getKitchenStatus = (items: OrderItem[]): KitchenStatus => {
         if (items.length === 0) return 'pending';
-        const allCompleted = items.every(item => item.status === 'completed');
+
+        const allCompleted = items.every(item => item.completedQuantity === item.quantity);
         if (allCompleted) return 'ready';
-        const anyCompleted = items.some(item => item.status === 'completed');
-        if (anyCompleted) return 'in-progress';
+        
+        const anyStarted = items.some(item => item.completedQuantity > 0);
+        if (anyStarted) return 'in-progress';
+        
         return 'pending';
     }
 
