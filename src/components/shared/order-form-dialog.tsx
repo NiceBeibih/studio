@@ -155,7 +155,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
     const existingItem = currentOrderItems.find(i => i.menuItemId === menuItem.id && !i.cookingLevel); // Ensure it's not a steak
     if (existingItem) {
       // Just increment quantity
-      setCurrentOrderItems(prev => prev.map(i => i.id === existingItem.id ? { ...i, quantity: i.quantity + 1, status: 'pending' } : i));
+      setCurrentOrderItems(prev => prev.map(i => i.id === existingItem.id ? { ...i, quantity: i.quantity + 1, status: 'pending', completedQuantities: [], completedQuantity: 0 } : i));
     } else {
       // Add new standard item
       const discountActive = isDiscountActive(menuItem);
@@ -183,7 +183,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
      setCurrentOrderItems(prev => {
         const existing = prev.find(i => i.id === itemId);
         if (existing && existing.quantity > 1) {
-            return prev.map(i => i.id === itemId ? {...i, quantity: i.quantity - 1, status: 'pending'} : i);
+            return prev.map(i => i.id === itemId ? {...i, quantity: i.quantity - 1, status: 'pending', completedQuantities: [], completedQuantity: 0} : i);
         }
         return prev.filter(i => i.id !== itemId);
      });
@@ -469,7 +469,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
 
                     {selectedSteak?.pricingMethod === 'per_kg' && (
                         <FormField control={steakForm.control} name="weightKg" render={({ field }) => (
-                            <FormItem><FormLabel>Berat (kg)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Berat (kg)</FormLabel><FormControl><Input type="number" step="0.1" {...field} placeholder="Contoh: 1.2" /></FormControl><FormMessage /></FormItem>
                         )}/>
                     )}
 
@@ -537,7 +537,7 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                 if (item.itemType === 'standard') {
                     const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
                     priceDisplay = `Rp${priceAfterDiscount.toLocaleString('id-ID')}`;
-                    if (discountActive) {
+                    if (discountActive && item.discount?.percentage) {
                         isDiscount = true;
                         originalPriceDisplay = `Rp${item.price.toLocaleString('id-ID')}`;
                     }
@@ -546,16 +546,15 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                         const price = item.price || 0;
                         const priceAfterDiscount = discountActive ? price * (1 - (item.discount?.percentage ?? 0) / 100) : price;
                         priceDisplay = `Rp${priceAfterDiscount.toLocaleString('id-ID')}`;
-                         if (discountActive) {
+                         if (discountActive && item.discount?.percentage) {
                             isDiscount = true;
                             originalPriceDisplay = `Rp${price.toLocaleString('id-ID')}`;
                         }
                     } else {
                         const pricePerKg = item.pricePerKg || 0;
                         priceDisplay = `Rp${pricePerKg.toLocaleString('id-ID')}/kg`;
-                        if(discountActive) {
+                        if(discountActive && item.discount?.percentage) {
                              isDiscount = true;
-                             // No strikethrough for per kg, just show discount badge
                         }
                     }
                 }
@@ -608,7 +607,6 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, on
   tax: number,
   total: number
 }) => {
-    const { toast } = useToast();
 
     return (
         <div className="flex-1 flex flex-col pr-2">
@@ -650,14 +648,7 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, on
                                 <div className="flex items-center border rounded-md">
                                     <button type="button" onClick={() => onDecrementItem(item.id)} className="h-6 w-6 flex items-center justify-center text-xs hover:bg-destructive/20 rounded-l-md"><Minus className="w-3 h-3"/></button>
                                     <span className="h-6 w-6 flex items-center justify-center text-xs border-x">{item.quantity}</span>
-                                    <button type="button" onClick={() => {
-                                        const standardItem = menuItem as StandardMenuItem;
-                                        if(item.quantity >= standardItem.stock) {
-                                            toast({ title: 'Stok tidak cukup', variant: 'destructive'});
-                                            return;
-                                        }
-                                        onIncrementItem(menuItem!);
-                                    }} className="h-6 w-6 flex items-center justify-center text-xs hover:bg-primary/20 rounded-r-md"><Plus className="w-3 h-3"/></button>
+                                    <button type="button" onClick={() => onIncrementItem(menuItem!)} className="h-6 w-6 flex items-center justify-center text-xs hover:bg-primary/20 rounded-r-md"><Plus className="w-3 h-3"/></button>
                                 </div>
                             ) : null }
                             <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveItem(item.id)}>

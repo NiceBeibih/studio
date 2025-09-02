@@ -32,7 +32,6 @@ const formSchema = z.object({
   
   // Standard item fields
   price: z.any().optional(),
-  stock: z.any().optional(),
   
   // Shared fields
   discountPercentage: z.any().optional(),
@@ -48,9 +47,6 @@ const formSchema = z.object({
     if (data.itemType === 'standard') {
         if (isNaN(parseFloat(String(data.price)))) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Price must be a number.", path: ['price'] });
-        }
-        if (isNaN(parseInt(String(data.stock), 10))) {
-            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Stock must be a valid number.", path: ['stock'] });
         }
     }
     if (data.itemType === 'steak') {
@@ -88,7 +84,6 @@ export default function MenuManager() {
       category: "",
       itemType: "standard",
       price: 0,
-      stock: 0,
       discountPercentage: "",
       discountStartDate: "",
       discountEndDate: "",
@@ -110,15 +105,12 @@ export default function MenuManager() {
     const { startDate, endDate, percentage } = item.discount;
     if (!percentage || percentage <= 0) return false;
   
-    // If no dates, it's always active as long as there is a percentage
     if (!startDate && !endDate) return true;
     
-    // Have to handle dates being possibly undefined
     const start = startDate ? new Date(startDate) : null;
     const end = endDate ? new Date(endDate) : null;
   
     if (start && end) {
-      // Set end date to the end of the day
       end.setHours(23, 59, 59, 999);
       return now >= start && now <= end;
     }
@@ -126,12 +118,11 @@ export default function MenuManager() {
       return now >= start;
     }
     if (!start && end) {
-      // Set end date to the end of the day
       end.setHours(23, 59, 59, 999);
       return now <= end;
     }
   
-    return true; // Active if percentage exists but dates are partial/invalid
+    return true; 
   };
   
 
@@ -173,7 +164,6 @@ export default function MenuManager() {
         availability,
         itemType: "standard",
         price: parseFloat(String(data.price)),
-        stock: parseInt(String(data.stock), 10),
         ...discountPayload,
       };
     }
@@ -210,13 +200,11 @@ export default function MenuManager() {
           sideDishCount: item.sideDishCount,
           price: item.pricingMethod === 'per_item' ? item.price : 0,
           pricePerKg: item.pricingMethod === 'per_kg' ? item.pricePerKg : 0,
-          stock: 0,
         });
       } else {
         form.reset({
           ...baseValues,
           price: item.price,
-          stock: item.stock,
           variant: undefined, 
           pricingMethod: undefined,
           sideDishCount: 2,
@@ -229,7 +217,6 @@ export default function MenuManager() {
         category: "",
         itemType: "standard",
         price: 0,
-        stock: 0,
         discountPercentage: "",
         discountStartDate: "",
         discountEndDate: "",
@@ -303,8 +290,7 @@ export default function MenuManager() {
                     {item.itemType === 'steak' && item.pricingMethod === 'per_kg' && `Rp${(item.pricePerKg || 0).toLocaleString('id-ID')}/kg`}
                   </TableCell>
                   <TableCell>
-                    {item.itemType === 'standard' && `Stock: ${item.stock}`}
-                    {item.itemType === 'steak' && `${item.variant}, ${item.sideDishCount} side dishes`}
+                    {item.itemType === 'standard' ? item.category : `${item.variant}, ${item.sideDishCount} side dishes`}
                   </TableCell>
                   <TableCell className="text-right">
                       <Button variant="ghost" size="icon" onClick={() => handleOpenForm(item)}>
@@ -359,8 +345,7 @@ export default function MenuManager() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Info:</span>
                   <span className="font-medium text-right">
-                    {item.itemType === 'standard' && `Stock: ${item.stock}`}
-                    {item.itemType === 'steak' && `${item.variant}, ${item.sideDishCount} side dishes`}
+                    {item.itemType === 'standard' ? item.category : `${item.variant}, ${item.sideDishCount} side dishes`}
                   </span>
                 </div>
               </div>
@@ -406,9 +391,6 @@ export default function MenuManager() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <FormField control={form.control} name="price" render={({ field }) => (
                             <FormItem><FormLabel>Price</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl><FormMessage /></FormItem>
-                          )} />
-                          <FormField control={form.control} name="stock" render={({ field }) => (
-                            <FormItem><FormLabel>Stock</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0}/></FormControl><FormMessage /></FormItem>
                           )} />
                       </div>
                     )}

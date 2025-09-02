@@ -19,7 +19,7 @@ export interface BaseMenuItem {
 export interface StandardMenuItem extends BaseMenuItem {
   itemType: "standard";
   price: number;
-  stock: number;
+  // stock is now managed by kitchen availability, not by a number
   discount?: {
     percentage: number;
     startDate?: Date;
@@ -159,12 +159,12 @@ export type DailyReportData = {
 }
 
 const initialMenuItems: MenuItem[] = [
-    { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", stock: 20, availability: "available", itemType: "standard" },
-    { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", stock: 30, availability: "available", itemType: "standard" },
-    { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", stock: 15, availability: "available", itemType: "standard" },
-    { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", stock: 25, availability: "available", itemType: "standard" },
-    { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", stock: 50, availability: "available", itemType: "standard" },
-    { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", stock: 40, availability: "available", itemType: "standard", discount: {
+    { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", availability: "available", itemType: "standard" },
+    { id: "2", name: "Caesar Salad", price: 75000, category: "Appetizer", availability: "available", itemType: "standard" },
+    { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", availability: "available", itemType: "standard" },
+    { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", availability: "available", itemType: "standard" },
+    { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", availability: "available", itemType: "standard" },
+    { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", availability: "available", itemType: "standard", discount: {
         percentage: 10,
         startDate: new Date(new Date().setDate(new Date().getDate() - 2)),
         endDate: new Date(new Date().setDate(new Date().getDate() + 5)),

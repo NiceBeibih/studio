@@ -2,156 +2,113 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { dataManager, type Order, type MenuItem, type KitchenStatus } from "@/lib/data";
+import { dataManager, type MenuItem, type MenuItemAvailability } from "@/lib/data";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { Checkbox } from "../ui/checkbox";
-import { formatDistanceToNow } from 'date-fns';
-import { id } from 'date-fns/locale';
-
-const kitchenStatusText: Record<KitchenStatus, string> = {
-    pending: 'Menunggu',
-    'in-progress': 'Disiapkan',
-    ready: 'Siap'
-}
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Badge } from "../ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 
 export default function KitchenAvailabilityManager() {
-  const [activeOrders, setActiveOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const { toast } = useToast();
 
   useEffect(() => {
     const fetchAndSetData = () => {
-        const allOpenOrders = dataManager.orders
-            .filter(o => o.status === 'open' && o.kitchenStatus !== 'ready')
-            .sort((a, b) => (a.updatedAt?.getTime() ?? 0) - (b.updatedAt?.getTime() ?? 0));
-
-        setActiveOrders(allOpenOrders);
         setMenuItems([...dataManager.menuItems]);
     };
 
     fetchAndSetData();
-    const interval = setInterval(fetchAndSetData, 1000);
+    const interval = setInterval(fetchAndSetData, 1000); // Poll for real-time updates
     return () => clearInterval(interval);
   }, []);
 
-
-  const handleItemStatusChange = (orderId: string, orderItemId: string, quantityIndex: number) => {
-    const order = dataManager.orders.find(o => o.id === orderId);
-    if (!order) return;
-    
-    const itemToUpdate = order.items.find(i => i.id === orderItemId);
-    if (!itemToUpdate) return;
-    
-    // Toggle completion status for the specific quantity index
-    const isCompleted = itemToUpdate.completedQuantities.includes(quantityIndex);
-
-    if (isCompleted) {
-        itemToUpdate.completedQuantities = itemToUpdate.completedQuantities.filter(i => i !== quantityIndex);
-    } else {
-        itemToUpdate.completedQuantities.push(quantityIndex);
-    }
-    itemToUpdate.completedQuantity = itemToUpdate.completedQuantities.length;
-    
-    const menuItem = menuItems.find(m => m.id === itemToUpdate?.menuItemId);
-    toast({
-        title: "Status Item Diperbarui",
-        description: `${menuItem?.name} #${quantityIndex + 1} untuk Meja ${order.table} ditandai sebagai ${!isCompleted ? 'selesai' : 'menunggu'}.`
-    });
-
-    // Recalculate overall kitchen status
-    const allItemsCompleted = order.items.every(item => item.completedQuantity === item.quantity);
-    const anyItemStarted = order.items.some(item => item.completedQuantity > 0);
-
-    if (allItemsCompleted) {
-        order.kitchenStatus = 'ready';
+  const handleAvailabilityChange = (itemId: string, newAvailability: MenuItemAvailability) => {
+    const itemToUpdate = dataManager.menuItems.find(item => item.id === itemId);
+    if (itemToUpdate) {
+        itemToUpdate.availability = newAvailability;
+        setMenuItems([...dataManager.menuItems]); // Force re-render
         toast({
-            title: `Pesanan Siap!`,
-            description: `Semua item untuk meja ${order.table} telah selesai.`,
-            className: "bg-green-600 border-green-700 text-white"
+            title: `Status diperbarui: ${itemToUpdate.name}`,
+            description: `Sekarang ${newAvailability === 'available' ? 'tersedia' : 'habis terjual'}.`,
         });
-    } else if (anyItemStarted) {
-        order.kitchenStatus = 'in-progress';
-    } else {
-        order.kitchenStatus = 'pending';
     }
-    
-    order.updatedAt = new Date();
   };
 
-  const OrderCard = ({ order }: { order: Order }) => (
-    <Card className={cn("mb-4", order.kitchenStatus === 'ready' ? "border-green-500" : "")}>
-        <CardHeader className="pb-3">
-            <div className="flex justify-between items-start">
-                <div>
-                    <CardTitle className="font-headline">{order.table}</CardTitle>
-                    <CardDescription>
-                        {order.customer.name} - {formatDistanceToNow(order.createdAt, { addSuffix: true, locale: id })}
-                    </CardDescription>
-                </div>
-                <div className={cn("px-3 py-1 rounded-full text-xs font-semibold",
-                    order.kitchenStatus === 'ready' ? "bg-green-100 text-green-800" : 
-                    order.kitchenStatus === 'in-progress' ? "bg-blue-100 text-blue-800" :
-                    "bg-gray-100 text-gray-800"
-                )}>
-                    {kitchenStatusText[order.kitchenStatus]}
-                </div>
-            </div>
+  return (
+    <Card>
+        <CardHeader>
+            <CardTitle>Daftar Semua Menu</CardTitle>
+            <CardDescription>Gunakan tombol di bawah untuk menandai item sebagai tersedia atau habis.</CardDescription>
         </CardHeader>
         <CardContent>
-            <div className="space-y-4">
-                {order.items.map(item => {
-                    const menuItem = menuItems.find(m => m.id === item.menuItemId);
-                    return (
-                        <div key={item.id} className="p-3 rounded-md bg-secondary/50">
-                            <p className="font-semibold">{menuItem?.name}</p>
-                            {(item.cookingLevel || item.sideDishes?.length || item.notes) && (
-                                <div className="text-xs text-muted-foreground pl-2 mt-1 mb-3 space-y-0.5 border-l-2 ml-1 pl-3">
-                                    {item.cookingLevel && <p>Tingkat Kematangan: {item.cookingLevel}</p>}
-                                    {item.sideDishes && item.sideDishes.length > 0 && <p>Lauk: {item.sideDishes.join(', ')}</p>}
-                                    {item.notes && <p>Catatan: {item.notes}</p>}
-                                </div>
-                            )}
-                            <div className="space-y-2 mt-2">
-                                {Array.from({ length: item.quantity }).map((_, index) => (
-                                    <div key={index} className="flex items-center space-x-3">
-                                        <Checkbox
-                                            id={`${item.id}-${index}`}
-                                            checked={item.completedQuantities.includes(index)}
-                                            onCheckedChange={() => handleItemStatusChange(order.id, item.id, index)}
+            {/* Desktop View */}
+            <div className="hidden md:block">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Nama Menu</TableHead>
+                            <TableHead>Kategori</TableHead>
+                            <TableHead>Tipe</TableHead>
+                            <TableHead className="text-right">Status Ketersediaan</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {menuItems.map(item => (
+                            <TableRow key={item.id}>
+                                <TableCell className="font-medium">{item.name}</TableCell>
+                                <TableCell>{item.category}</TableCell>
+                                <TableCell>
+                                    <Badge variant={item.itemType === 'steak' ? 'default' : 'secondary'}>
+                                        {item.itemType}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <div className="flex items-center justify-end space-x-2">
+                                        <Label htmlFor={`avail-${item.id}`} className={cn("text-muted-foreground", item.availability === 'available' && "text-primary")}>
+                                            {item.availability === 'available' ? 'Tersedia' : 'Habis'}
+                                        </Label>
+                                        <Switch
+                                            id={`avail-${item.id}`}
+                                            checked={item.availability === 'available'}
+                                            onCheckedChange={(checked) => handleAvailabilityChange(item.id, checked ? 'available' : 'sold-out')}
                                         />
-                                        <label htmlFor={`${item.id}-${index}`} className={cn("text-sm transition-colors", item.completedQuantities.includes(index) ? "text-muted-foreground line-through" : "text-foreground")}>
-                                            {menuItem?.name} #{index + 1}
-                                        </label>
                                     </div>
-                                ))}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
+             {/* Mobile View */}
+            <div className="block md:hidden space-y-4">
+                {menuItems.map(item => (
+                    <div key={item.id} className="p-4 border rounded-lg">
+                        <div className="flex justify-between items-start">
+                            <div>
+                                <p className="font-bold">{item.name}</p>
+                                <p className="text-sm text-muted-foreground">{item.category}</p>
+                                 <Badge variant={item.itemType === 'steak' ? 'default' : 'secondary'} className="mt-1">
+                                    {item.itemType}
+                                </Badge>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Label htmlFor={`avail-mobile-${item.id}`} className={cn("text-sm", item.availability === 'available' ? "text-primary" : "text-destructive")}>
+                                    {item.availability === 'available' ? 'Tersedia' : 'Habis'}
+                                </Label>
+                                <Switch
+                                    id={`avail-mobile-${item.id}`}
+                                    checked={item.availability === 'available'}
+                                    onCheckedChange={(checked) => handleAvailabilityChange(item.id, checked ? 'available' : 'sold-out')}
+                                />
                             </div>
                         </div>
-                    );
-                })}
-                 {order.notes && (
-                    <div className="mt-4 p-3 bg-secondary rounded-md">
-                        <h4 className="font-semibold">Catatan Pesanan Keseluruhan</h4>
-                        <p className="text-sm text-muted-foreground">{order.notes}</p>
                     </div>
-                )}
+                ))}
             </div>
         </CardContent>
     </Card>
-  );
-
-  return (
-    <div className="space-y-4 h-[calc(100vh-220px)] overflow-y-auto pr-2">
-        {activeOrders.length > 0 ? activeOrders.map(order => (
-        <OrderCard key={order.id} order={order} />
-        )) : (
-        <Card>
-            <CardContent className="pt-6">
-                <p className="text-center text-muted-foreground">Tidak ada pesanan aktif.</p>
-            </CardContent>
-        </Card>
-        )}
-    </div>
   );
 }
