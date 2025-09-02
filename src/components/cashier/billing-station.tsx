@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import type { Order, MenuItem, OrderItem, PaymentMethod } from '@/lib/data';
 import { dataManager } from '@/lib/data';
 import { useReactToPrint } from 'react-to-print';
@@ -24,10 +24,11 @@ const paymentMethodOptions: { value: PaymentMethod; label: string; icon: React.R
     { value: 'bank-transfer', label: 'Transfer Bank', icon: <Landmark className="w-5 h-5 mr-2" /> },
 ];
 
-const PrintBill = ({ order, paymentMethod }: { order: Order, paymentMethod?: PaymentMethod }) => {
+const PrintBill = React.forwardRef<HTMLDivElement, { order: Order, paymentMethod?: PaymentMethod }>((props, ref) => {
+    const { order, paymentMethod } = props;
     const menuItems = dataManager.menuItems;
     return (
-    <div className="p-6 font-sans text-black bg-white">
+    <div ref={ref} className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
             <h1 className="text-2xl font-bold">IjoPOS</h1>
             <p className="text-sm">Terima kasih atas kunjungan Anda!</p>
@@ -104,7 +105,9 @@ const PrintBill = ({ order, paymentMethod }: { order: Order, paymentMethod?: Pay
             <p>Silakan datang kembali!</p>
         </div>
     </div>
-)};
+)});
+PrintBill.displayName = 'PrintBill';
+
 
 export default function BillingStation() {
     const [orders, setOrders] = useState<Order[]>(dataManager.orders);
@@ -183,21 +186,7 @@ export default function BillingStation() {
         if (printAfter) {
           // A little delay to ensure the state is updated for the print content
           setTimeout(() => {
-            const updatedOrder = dataManager.orders.find(o => o.id === orderToClose.id);
-            if (updatedOrder) {
-                // Temporarily set the order to be printed in the billRef
-                // This is a bit of a hack, but necessary with how react-to-print works
-                const tempSelectedOrder = selectedOrder;
-                const tempPaymentMethod = selectedPaymentMethod;
-                setSelectedOrder(updatedOrder);
-                setSelectedPaymentMethod(tempPaymentMethod);
-
-                handlePrint();
-
-                // Restore state after printing
-                setSelectedOrder(tempSelectedOrder);
-                setSelectedPaymentMethod(null);
-            }
+            handlePrint();
             closeAndToast(orderToClose);
           }, 100);
         } else {
@@ -242,9 +231,7 @@ export default function BillingStation() {
                                 <DialogTitle className="font-headline">Tagihan untuk {selectedOrder.table}</DialogTitle>
                             </DialogHeader>
                             <div className="max-h-[60vh] overflow-y-auto p-1">
-                                <div ref={billRef}>
-                                    <PrintBill order={selectedOrder} paymentMethod={selectedPaymentMethod ?? undefined} />
-                                </div>
+                                <PrintBill ref={billRef} order={selectedOrder} paymentMethod={selectedPaymentMethod ?? undefined} />
                             </div>
                             <DialogFooter className="justify-between">
                                 <Button variant="secondary" onClick={handleEditOrder}><Pencil className="mr-2 h-4 w-4" /> Edit Pesanan</Button>
@@ -309,4 +296,5 @@ export default function BillingStation() {
 }
 
     
+
 

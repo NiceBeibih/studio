@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { dataManager, type DailyReportData } from '@/lib/data';
 import { Button } from '@/components/ui/button';
@@ -20,8 +21,8 @@ const paymentMethodLabels: Record<string, string> = {
     'bank-transfer': 'Transfer Bank'
 }
 
-const ReportToPrint = ({ report }: { report: DailyReportData }) => (
-    <div className="p-6 font-sans text-black bg-white">
+const ReportToPrint = React.forwardRef<HTMLDivElement, { report: DailyReportData }>(({ report }, ref) => (
+    <div ref={ref} className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
             <h1 className="text-2xl font-bold">IjoPOS Daily Sales Report</h1>
             <p className="text-sm">Generated on: {new Date().toLocaleString()}</p>
@@ -69,7 +70,8 @@ const ReportToPrint = ({ report }: { report: DailyReportData }) => (
             <p>-- End of Report --</p>
         </div>
     </div>
-);
+));
+ReportToPrint.displayName = 'ReportToPrint';
 
 
 export default function AdminReport() {
@@ -200,9 +202,7 @@ export default function AdminReport() {
                         </Card>
                     </CardContent>
                     <div className="hidden">
-                        <div ref={printRef}>
-                           <ReportToPrint report={selectedReport} />
-                        </div>
+                       <ReportToPrint ref={printRef} report={selectedReport} />
                     </div>
                 </Card>
             ) : (
