@@ -220,8 +220,9 @@ export default function OrderStation() {
             }
         }}>
             <DialogTrigger asChild>
-                <Button variant="outline">
-                    <Merge className="mr-2 h-4 w-4"/> Gabung Meja
+                <Button variant="outline" size="sm" className="md:w-auto w-10 p-0 md:px-4 md:py-2">
+                    <Merge className="h-4 w-4 md:mr-2"/>
+                    <span className="hidden md:inline">Gabung Meja</span>
                 </Button>
             </DialogTrigger>
             <DialogContent>
@@ -273,13 +274,15 @@ export default function OrderStation() {
               </DialogFooter>
             </DialogContent>
         </Dialog>
-         <Button onClick={openNewTakeawayOrder} variant="outline">
-            <PackageOpen className="mr-2 h-4 w-4"/> Pesanan Bawa Pulang
+         <Button onClick={openNewTakeawayOrder} variant="outline" size="sm" className="md:w-auto w-10 p-0 md:px-4 md:py-2">
+            <PackageOpen className="h-4 w-4 md:mr-2"/>
+            <span className="hidden md:inline">Bawa Pulang</span>
         </Button>
         <Dialog open={isReservationFormOpen} onOpenChange={setIsReservationFormOpen}>
             <DialogTrigger asChild>
-                <Button>
-                    <CalendarClock className="mr-2 h-4 w-4"/> Buat Reservasi
+                <Button size="sm" className="md:w-auto w-10 p-0 md:px-4 md:py-2">
+                    <CalendarClock className="h-4 w-4 md:mr-2"/>
+                    <span className="hidden md:inline">Reservasi</span>
                 </Button>
             </DialogTrigger>
             <DialogContent>
