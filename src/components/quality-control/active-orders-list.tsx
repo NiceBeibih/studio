@@ -97,7 +97,12 @@ export default function ActiveOrdersList() {
                     return (
                         <div key={item.id} className="p-3 rounded-md bg-secondary/50">
                             <h4 className="font-semibold">{menuItem?.name} x{item.quantity}</h4>
-                            {item.notes && <p className="text-xs text-muted-foreground italic">Catatan: {item.notes}</p>}
+                            <div className="text-xs text-muted-foreground italic mt-1 space-y-1">
+                                {item.weightKg && <p>Berat: <span className="font-semibold not-italic text-foreground">{item.weightKg} kg</span></p>}
+                                {item.cookingLevel && <p>Matang: <span className="font-semibold not-italic text-foreground capitalize">{item.cookingLevel.replace('-', ' ')}</span></p>}
+                                {item.sideDishes && item.sideDishes.length > 0 && <p>Pendamping: <span className="font-semibold not-italic text-foreground">{item.sideDishes.join(', ')}</span></p>}
+                                {item.notes && <p>Catatan: <span className="font-semibold not-italic text-foreground">{item.notes}</span></p>}
+                            </div>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2 mt-2">
                                 {Array.from({ length: item.quantity }).map((_, index) => (
                                     <div key={index} className="flex items-center space-x-2 p-2 rounded-md bg-background">
