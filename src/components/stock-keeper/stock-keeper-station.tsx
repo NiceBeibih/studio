@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { PlusCircle, ArrowRight, ArrowLeft, XCircle, Trash2, ShoppingCart, Save } from "lucide-react";
+import { PlusCircle, Trash2, ShoppingCart, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,18 +19,16 @@ import { Textarea } from "../ui/textarea";
 import { ScrollArea } from "../ui/scroll-area";
 import { cn } from "@/lib/utils";
 
-const stockTableSchema = z.object({
-  items: z.array(z.object({
-    itemId: z.string(),
-    itemName: z.string(),
-    currentStock: z.coerce.number(),
-    unit: z.string(),
-    in: z.coerce.number().optional(),
-    out: z.coerce.number().optional(),
-    expired: z.coerce.number().optional(),
-    waste: z.coerce.number().optional(),
-  }))
-});
+type StockLogData = {
+  itemId: string;
+  itemName: string;
+  currentStock: number;
+  unit: string;
+  in: number;
+  out: number;
+  expired: number;
+  waste: number;
+};
 
 const purchaseFormSchema = z.object({
     notes: z.string().optional(),
@@ -41,7 +39,6 @@ const purchaseFormSchema = z.object({
     })).nonempty("Please add at least one item to the request.")
 });
 
-type StockTableValues = z.infer<typeof stockTableSchema>;
 type PurchaseFormValues = z.infer<typeof purchaseFormSchema>;
 
 const roleToCategoryMap: Record<string, InventoryCategory> = {
@@ -55,12 +52,9 @@ export default function StockKeeperStation() {
   const [userRole, setUserRole] = useState<Role | null>(null);
   const [category, setCategory] = useState<InventoryCategory | null>(null);
   const [isPurchaseFormOpen, setIsPurchaseFormOpen] = useState(false);
+  const [stockLogData, setStockLogData] = useState<StockLogData[]>([]);
 
   const { toast } = useToast();
-
-  const stockForm = useForm<StockTableValues>({
-    resolver: zodResolver(stockTableSchema),
-  });
 
   const purchaseForm = useForm<PurchaseFormValues>({
       resolver: zodResolver(purchaseFormSchema),
@@ -70,11 +64,6 @@ export default function StockKeeperStation() {
   const { fields: purchaseFields, append: purchaseAppend, remove: purchaseRemove } = useFieldArray({
     control: purchaseForm.control,
     name: "items",
-  });
-
-  const { fields: stockFields, reset: resetStockForm } = useFieldArray({
-    control: stockForm.control,
-    name: "items"
   });
 
   useEffect(() => {
@@ -101,17 +90,26 @@ export default function StockKeeperStation() {
         expired: 0,
         waste: 0,
     }));
-    resetStockForm(formValues);
+    setStockLogData(formValues);
   };
   
-  const watchedItems = stockForm.watch("items");
+  const handleStockInputChange = (itemId: string, field: keyof StockLogData, value: string) => {
+      const numValue = parseInt(value, 10) || 0;
+      setStockLogData(prevData =>
+        prevData.map(item => 
+            item.itemId === itemId ? { ...item, [field]: numValue } : item
+        )
+      );
+  }
 
-  const onStockSubmit = (data: StockTableValues) => {
+
+  const onStockSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     const username = localStorage.getItem('username') || 'unknown';
     const newLogs: InventoryLog[] = [];
     const updatedItems: { [itemId: string]: number } = {};
 
-    data.items.forEach(item => {
+    stockLogData.forEach(item => {
         let stockChanged = false;
         let newStock = item.currentStock;
 
@@ -130,11 +128,11 @@ export default function StockKeeperStation() {
                 stockChanged = true;
             }
         };
-
-        processLog('in', item.in || 0);
-        processLog('out', item.out || 0);
-        processLog('expired', item.expired || 0);
-        processLog('waste', item.waste || 0);
+        
+        processLog('in', item.in);
+        processLog('out', item.out);
+        processLog('expired', item.expired);
+        processLog('waste', item.waste);
 
         if (stockChanged) {
             updatedItems[item.itemId] = newStock;
@@ -191,148 +189,143 @@ export default function StockKeeperStation() {
 
   return (
     <div className="space-y-6">
-        <Form {...stockForm}>
-            <form onSubmit={stockForm.handleSubmit(onStockSubmit)}>
-                <Card>
-                    <CardHeader>
-                        <div className="flex justify-between items-center">
-                            <div>
-                                <CardTitle>Manajemen Stok untuk {category}</CardTitle>
-                                <CardDescription>Ubah stok langsung di tabel dan simpan semua perubahan sekaligus.</CardDescription>
-                            </div>
-                            <div className="flex gap-2">
-                                 <Dialog open={isPurchaseFormOpen} onOpenChange={setIsPurchaseFormOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button variant="outline">
-                                            <ShoppingCart className="mr-2 h-4 w-4" /> Buat Permintaan Pembelian
-                                        </Button>
-                                    </DialogTrigger>
-                                     <DialogContent className="sm:max-w-[625px]">
-                                        <DialogHeader>
-                                            <DialogTitle>Buat Permintaan Pembelian</DialogTitle>
-                                            <DialogDescription>Minta item baru untuk kategori {category}.</DialogDescription>
-                                        </DialogHeader>
-                                        <Form {...purchaseForm}>
-                                            <form onSubmit={purchaseForm.handleSubmit(onPurchaseSubmit)} id="purchase-form" className="space-y-4">
-                                                <ScrollArea className="max-h-64 pr-2">
-                                                    <div className="space-y-2">
-                                                    {purchaseFields.map((field, index) => (
-                                                        <div key={field.id} className="grid grid-cols-12 gap-2 items-end">
-                                                            <div className="col-span-5">
-                                                                <FormField
-                                                                    control={purchaseForm.control}
-                                                                    name={`items.${index}.itemName`}
-                                                                    render={({ field }) => <FormItem>
-                                                                        {index === 0 && <FormLabel>Nama Item</FormLabel>}
-                                                                        <FormControl><Input {...field} placeholder="Cth: Minyak Zaitun"/></FormControl>
-                                                                        <FormMessage/>
-                                                                    </FormItem>}
-                                                                />
-                                                            </div>
-                                                            <div className="col-span-3">
-                                                                 <FormField
-                                                                    control={purchaseForm.control}
-                                                                    name={`items.${index}.quantity`}
-                                                                    render={({ field }) => <FormItem>
-                                                                        {index === 0 && <FormLabel>Jml</FormLabel>}
-                                                                        <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/></FormControl>
-                                                                        <FormMessage/>
-                                                                    </FormItem>}
-                                                                />
-                                                            </div>
-                                                            <div className="col-span-3">
-                                                                 <FormField
-                                                                    control={purchaseForm.control}
-                                                                    name={`items.${index}.unit`}
-                                                                    render={({ field }) => <FormItem>
-                                                                        {index === 0 && <FormLabel>Unit</FormLabel>}
-                                                                        <FormControl><Input {...field} placeholder="Cth: botol"/></FormControl>
-                                                                        <FormMessage/>
-                                                                    </FormItem>}
-                                                                />
-                                                            </div>
-                                                            <div className="col-span-1">
-                                                                <Button type="button" variant="ghost" size="icon" onClick={() => purchaseRemove(index)} disabled={purchaseFields.length <= 1}>
-                                                                    <Trash2 className="h-4 w-4 text-destructive"/>
-                                                                </Button>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                    </div>
-                                                </ScrollArea>
-
-                                                <Button type="button" variant="outline" size="sm" onClick={() => purchaseAppend({ itemName: '', quantity: 1, unit: '' })}>
-                                                    <PlusCircle className="mr-2 h-4 w-4"/> Tambah Item
-                                                </Button>
-
-                                                 <FormField
-                                                    control={purchaseForm.control}
-                                                    name="notes"
-                                                    render={({ field }) => (
-                                                        <FormItem>
-                                                            <FormLabel>Catatan (Opsional)</FormLabel>
-                                                            <FormControl><Textarea {...field} placeholder="Detail tambahan untuk admin..."/></FormControl>
-                                                            <FormMessage/>
-                                                        </FormItem>
-                                                    )}
-                                                />
-                                            </form>
-                                        </Form>
-                                        <DialogFooter>
-                                            <Button type="button" variant="ghost" onClick={() => setIsPurchaseFormOpen(false)}>Batal</Button>
-                                            <Button type="submit" form="purchase-form">Kirim Permintaan</Button>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
-                                <Button type="submit">
-                                    <Save className="mr-2 h-4 w-4" /> Simpan Perubahan
-                                </Button>
-                            </div>
+        <form onSubmit={onStockSubmit}>
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <CardTitle>Manajemen Stok untuk {category}</CardTitle>
+                            <CardDescription>Ubah stok langsung di tabel dan simpan semua perubahan sekaligus.</CardDescription>
                         </div>
-                    </CardHeader>
-                    <CardContent>
-                        <ScrollArea className="h-[65vh]">
-                            <Table stickyHeader>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-[25%]">Item</TableHead>
-                                        <TableHead className="text-center w-[10%]">Stok Saat Ini</TableHead>
-                                        <TableHead className="text-center w-[15%] text-green-500">Masuk</TableHead>
-                                        <TableHead className="text-center w-[15%] text-yellow-500">Keluar</TableHead>
-                                        <TableHead className="text-center w-[15%] text-orange-500">Kadaluarsa</TableHead>
-                                        <TableHead className="text-center w-[15%] text-red-500">Terbuang</TableHead>
-                                        <TableHead className="text-center w-[10%]">Stok Akhir</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {stockFields.map((field, index) => {
-                                        const watchedItem = watchedItems?.[index] || {};
-                                        const finalStock = (watchedItem.currentStock || 0) + (watchedItem.in || 0) - (watchedItem.out || 0) - (watchedItem.expired || 0) - (watchedItem.waste || 0);
+                        <div className="flex gap-2">
+                             <Dialog open={isPurchaseFormOpen} onOpenChange={setIsPurchaseFormOpen}>
+                                <DialogTrigger asChild>
+                                    <Button type="button" variant="outline">
+                                        <ShoppingCart className="mr-2 h-4 w-4" /> Buat Permintaan Pembelian
+                                    </Button>
+                                </DialogTrigger>
+                                 <DialogContent className="sm:max-w-[625px]">
+                                    <DialogHeader>
+                                        <DialogTitle>Buat Permintaan Pembelian</DialogTitle>
+                                        <DialogDescription>Minta item baru untuk kategori {category}.</DialogDescription>
+                                    </DialogHeader>
+                                    <Form {...purchaseForm}>
+                                        <form onSubmit={purchaseForm.handleSubmit(onPurchaseSubmit)} id="purchase-form" className="space-y-4">
+                                            <ScrollArea className="max-h-64 pr-2">
+                                                <div className="space-y-2">
+                                                {purchaseFields.map((field, index) => (
+                                                    <div key={field.id} className="grid grid-cols-12 gap-2 items-end">
+                                                        <div className="col-span-5">
+                                                            <FormField
+                                                                control={purchaseForm.control}
+                                                                name={`items.${index}.itemName`}
+                                                                render={({ field }) => <FormItem>
+                                                                    {index === 0 && <FormLabel>Nama Item</FormLabel>}
+                                                                    <FormControl><Input {...field} placeholder="Cth: Minyak Zaitun"/></FormControl>
+                                                                    <FormMessage/>
+                                                                </FormItem>}
+                                                            />
+                                                        </div>
+                                                        <div className="col-span-3">
+                                                             <FormField
+                                                                control={purchaseForm.control}
+                                                                name={`items.${index}.quantity`}
+                                                                render={({ field }) => <FormItem>
+                                                                    {index === 0 && <FormLabel>Jml</FormLabel>}
+                                                                    <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}/></FormControl>
+                                                                    <FormMessage/>
+                                                                </FormItem>}
+                                                            />
+                                                        </div>
+                                                        <div className="col-span-3">
+                                                             <FormField
+                                                                control={purchaseForm.control}
+                                                                name={`items.${index}.unit`}
+                                                                render={({ field }) => <FormItem>
+                                                                    {index === 0 && <FormLabel>Unit</FormLabel>}
+                                                                    <FormControl><Input {...field} placeholder="Cth: botol"/></FormControl>
+                                                                    <FormMessage/>
+                                                                </FormItem>}
+                                                            />
+                                                        </div>
+                                                        <div className="col-span-1">
+                                                            <Button type="button" variant="ghost" size="icon" onClick={() => purchaseRemove(index)} disabled={purchaseFields.length <= 1}>
+                                                                <Trash2 className="h-4 w-4 text-destructive"/>
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                                </div>
+                                            </ScrollArea>
 
-                                        return (
-                                            <TableRow key={field.id}>
-                                                <TableCell className="font-medium">{field.itemName}</TableCell>
-                                                <TableCell className="text-center">{field.currentStock} <span className="text-muted-foreground text-xs">{field.unit}</span></TableCell>
-                                                
-                                                <TableCell><FormField control={stockForm.control} name={`items.${index}.in`} render={({ field }) => <Input type="number" className="text-center" {...field} placeholder="0" />}/></TableCell>
-                                                <TableCell><FormField control={stockForm.control} name={`items.${index}.out`} render={({ field }) => <Input type="number" className="text-center" {...field} placeholder="0" />}/></TableCell>
-                                                <TableCell><FormField control={stockForm.control} name={`items.${index}.expired`} render={({ field }) => <Input type="number" className="text-center" {...field} placeholder="0" />}/></TableCell>
-                                                <TableCell><FormField control={stockForm.control} name={`items.${index}.waste`} render={({ field }) => <Input type="number" className="text-center" {...field} placeholder="0" />}/></TableCell>
+                                            <Button type="button" variant="outline" size="sm" onClick={() => purchaseAppend({ itemName: '', quantity: 1, unit: '' })}>
+                                                <PlusCircle className="mr-2 h-4 w-4"/> Tambah Item
+                                            </Button>
 
-                                                <TableCell className={cn("text-center font-bold", finalStock < 0 ? "text-destructive" : "")}>
-                                                    {finalStock}
-                                                </TableCell>
-                                            </TableRow>
-                                        );
-                                    })}
-                                </TableBody>
-                            </Table>
-                        </ScrollArea>
-                    </CardContent>
-                </Card>
-            </form>
-        </Form>
+                                             <FormField
+                                                control={purchaseForm.control}
+                                                name="notes"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Catatan (Opsional)</FormLabel>
+                                                        <FormControl><Textarea {...field} placeholder="Detail tambahan untuk admin..."/></FormControl>
+                                                        <FormMessage/>
+                                                    </FormItem>
+                                                )}
+                                            />
+                                        </form>
+                                    </Form>
+                                    <DialogFooter>
+                                        <Button type="button" variant="ghost" onClick={() => setIsPurchaseFormOpen(false)}>Batal</Button>
+                                        <Button type="submit" form="purchase-form">Kirim Permintaan</Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
+                            <Button type="submit">
+                                <Save className="mr-2 h-4 w-4" /> Simpan Perubahan
+                            </Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <ScrollArea className="h-[65vh]">
+                        <Table stickyHeader>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-[25%]">Item</TableHead>
+                                    <TableHead className="text-center w-[10%]">Stok Saat Ini</TableHead>
+                                    <TableHead className="text-center w-[15%] text-green-500">Masuk</TableHead>
+                                    <TableHead className="text-center w-[15%] text-yellow-500">Keluar</TableHead>
+                                    <TableHead className="text-center w-[15%] text-orange-500">Kadaluarsa</TableHead>
+                                    <TableHead className="text-center w-[15%] text-red-500">Terbuang</TableHead>
+                                    <TableHead className="text-center w-[10%]">Stok Akhir</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {stockLogData.map((item, index) => {
+                                    const finalStock = item.currentStock + item.in - item.out - item.expired - item.waste;
+                                    return (
+                                        <TableRow key={item.itemId}>
+                                            <TableCell className="font-medium">{item.itemName}</TableCell>
+                                            <TableCell className="text-center">{item.currentStock} <span className="text-muted-foreground text-xs">{item.unit}</span></TableCell>
+                                            
+                                            <TableCell><Input type="number" className="text-center" value={item.in} onChange={(e) => handleStockInputChange(item.itemId, 'in', e.target.value)} placeholder="0" /></TableCell>
+                                            <TableCell><Input type="number" className="text-center" value={item.out} onChange={(e) => handleStockInputChange(item.itemId, 'out', e.target.value)} placeholder="0" /></TableCell>
+                                            <TableCell><Input type="number" className="text-center" value={item.expired} onChange={(e) => handleStockInputChange(item.itemId, 'expired', e.target.value)} placeholder="0" /></TableCell>
+                                            <TableCell><Input type="number" className="text-center" value={item.waste} onChange={(e) => handleStockInputChange(item.itemId, 'waste', e.target.value)} placeholder="0" /></TableCell>
+
+                                            <TableCell className={cn("text-center font-bold", finalStock < 0 ? "text-destructive" : "")}>
+                                                {finalStock}
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
+                            </TableBody>
+                        </Table>
+                    </ScrollArea>
+                </CardContent>
+            </Card>
+        </form>
     </div>
   );
 }
-
