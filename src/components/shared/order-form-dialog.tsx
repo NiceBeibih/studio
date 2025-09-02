@@ -2,7 +2,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, Minus, Plus, User } from "lucide-react";
+import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, Minus, Plus, User, Coffee, Pizza } from "lucide-react";
 import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem, SideDish, KitchenStatus, AvailableSteak } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -38,6 +38,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "../ui/checkbox";
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../ui/accordion";
 
 
 const orderFormSchema = z.object({
@@ -570,73 +571,128 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
 // Extracted Menu List Component
 const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddItem: (item: MenuItem) => void}) => {
     
-    return (
-        <div className="pr-2">
-            {menuItems.map(item => {
-                let priceDisplay = '';
-                let isDiscount = false;
-                let originalPriceDisplay = '';
+    const foodCategories = ["Main Course", "Appetizer", "Dessert", "Steak Premium"];
 
-                const discountActive = isDiscountActive(item);
-                const isAvailable = item.availability === 'available' && (item.itemType === 'standard' || (item.itemType === 'steak' && item.availableStock && item.availableStock.length > 0));
+    const { foods, drinks } = useMemo(() => {
+        const foods: { [key: string]: MenuItem[] } = {};
+        const drinks: { [key: string]: MenuItem[] } = {};
 
-                if (item.itemType === 'standard') {
-                    const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
+        menuItems.forEach(item => {
+            if (foodCategories.includes(item.category)) {
+                if (!foods[item.category]) {
+                    foods[item.category] = [];
+                }
+                foods[item.category].push(item);
+            } else {
+                if (!drinks[item.category]) {
+                    drinks[item.category] = [];
+                }
+                drinks[item.category].push(item);
+            }
+        });
+        return { foods, drinks };
+    }, [menuItems]);
+    
+    const renderCategory = (items: MenuItem[]) => (
+        items.map(item => {
+            let priceDisplay = '';
+            let isDiscount = false;
+            let originalPriceDisplay = '';
+
+            const discountActive = isDiscountActive(item);
+            const isAvailable = item.availability === 'available' && (item.itemType === 'standard' || (item.itemType === 'steak' && item.availableStock && item.availableStock.length > 0));
+
+            if (item.itemType === 'standard') {
+                const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
+                priceDisplay = `Rp${priceAfterDiscount.toLocaleString('id-ID')}`;
+                if (discountActive && item.discount?.percentage) {
+                    isDiscount = true;
+                    originalPriceDisplay = `Rp${item.price.toLocaleString('id-ID')}`;
+                }
+            } else if (item.itemType === 'steak') {
+                if (item.pricingMethod === 'per_item') {
+                    const price = item.price || 0;
+                    const priceAfterDiscount = discountActive ? price * (1 - (item.discount?.percentage ?? 0) / 100) : price;
                     priceDisplay = `Rp${priceAfterDiscount.toLocaleString('id-ID')}`;
-                    if (discountActive && item.discount?.percentage) {
+                        if (discountActive && item.discount?.percentage) {
                         isDiscount = true;
-                        originalPriceDisplay = `Rp${item.price.toLocaleString('id-ID')}`;
+                        originalPriceDisplay = `Rp${price.toLocaleString('id-ID')}`;
                     }
-                } else if (item.itemType === 'steak') {
-                    if (item.pricingMethod === 'per_item') {
-                        const price = item.price || 0;
-                        const priceAfterDiscount = discountActive ? price * (1 - (item.discount?.percentage ?? 0) / 100) : price;
-                        priceDisplay = `Rp${priceAfterDiscount.toLocaleString('id-ID')}`;
-                         if (discountActive && item.discount?.percentage) {
+                } else {
+                    const pricePerKg = item.pricePerKg || 0;
+                    priceDisplay = `Rp${pricePerKg.toLocaleString('id-ID')}/kg`;
+                    if(discountActive && item.discount?.percentage) {
                             isDiscount = true;
-                            originalPriceDisplay = `Rp${price.toLocaleString('id-ID')}`;
-                        }
-                    } else {
-                        const pricePerKg = item.pricePerKg || 0;
-                        priceDisplay = `Rp${pricePerKg.toLocaleString('id-ID')}/kg`;
-                        if(discountActive && item.discount?.percentage) {
-                             isDiscount = true;
-                        }
                     }
                 }
+            }
 
-                return (
-                    <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
-                        <div>
-                            <div className="flex items-center gap-2 font-medium">
-                                <span>{item.name}</span>
-                                {item.itemType === 'steak' && <Badge variant="outline">Steak ({item.availableStock?.length || 0})</Badge>}
-                                {isDiscount && <Badge variant="destructive">{item.discount?.percentage}%</Badge>}
-                            </div>
-                            <div className="flex items-center gap-2">
-                               {isDiscount && originalPriceDisplay && (
-                                 <p className="text-sm text-muted-foreground line-through">
-                                    {originalPriceDisplay}
-                                 </p>
-                               )}
-                               <div className={cn("text-sm", isDiscount ? "text-primary font-semibold" : "text-muted-foreground")}>
-                                    {priceDisplay}
-                               </div>
-                            </div>
+            return (
+                <div key={item.id} className="flex justify-between items-center p-2 rounded-md hover:bg-secondary">
+                    <div>
+                        <div className="flex items-center gap-2 font-medium">
+                            <span>{item.name}</span>
+                            {item.itemType === 'steak' && <Badge variant="outline">Steak ({item.availableStock?.length || 0})</Badge>}
+                            {isDiscount && <Badge variant="destructive">{item.discount?.percentage}%</Badge>}
                         </div>
                         <div className="flex items-center gap-2">
-                            {!isAvailable ? (
-                                <Badge variant="destructive">Habis</Badge>
-                            ) : (
-                                <Button size="sm" variant="outline" onClick={() => onAddItem(item)}>
-                                    {item.itemType === 'steak' ? <CookingPot className="h-4 w-4 md:mr-2"/> : <PlusCircle className="h-4 w-4 md:mr-2"/>}
-                                    <span className="hidden md:inline">{item.itemType === 'steak' ? 'Pilih' : 'Tambah'}</span>
-                                </Button>
+                            {isDiscount && originalPriceDisplay && (
+                                <p className="text-sm text-muted-foreground line-through">
+                                {originalPriceDisplay}
+                                </p>
                             )}
+                            <div className={cn("text-sm", isDiscount ? "text-primary font-semibold" : "text-muted-foreground")}>
+                                {priceDisplay}
+                            </div>
                         </div>
                     </div>
-                )
-            })}
+                    <div className="flex items-center gap-2">
+                        {!isAvailable ? (
+                            <Badge variant="destructive">Habis</Badge>
+                        ) : (
+                            <Button size="sm" variant="outline" onClick={() => onAddItem(item)}>
+                                {item.itemType === 'steak' ? <CookingPot className="h-4 w-4 md:mr-2"/> : <PlusCircle className="h-4 w-4 md:mr-2"/>}
+                                <span className="hidden md:inline">{item.itemType === 'steak' ? 'Pilih' : 'Tambah'}</span>
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            )
+        })
+    );
+
+    return (
+        <div className="pr-2">
+            <Tabs defaultValue="food" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="food"><Pizza className="mr-2"/>Makanan</TabsTrigger>
+                    <TabsTrigger value="drinks"><Coffee className="mr-2"/>Minuman</TabsTrigger>
+                </TabsList>
+                <TabsContent value="food">
+                    <Accordion type="multiple" className="w-full" defaultValue={Object.keys(foods)}>
+                        {Object.entries(foods).map(([category, items]) => (
+                            <AccordionItem value={category} key={category}>
+                                <AccordionTrigger>{category}</AccordionTrigger>
+                                <AccordionContent>
+                                    {renderCategory(items)}
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+                </TabsContent>
+                 <TabsContent value="drinks">
+                     <Accordion type="multiple" className="w-full" defaultValue={Object.keys(drinks)}>
+                         {Object.entries(drinks).map(([category, items]) => (
+                            <AccordionItem value={category} key={category}>
+                                <AccordionTrigger>{category}</AccordionTrigger>
+                                <AccordionContent>
+                                    {renderCategory(items)}
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
@@ -730,3 +786,4 @@ const OrderSummary = ({ orderItems, menuItems, onRemoveItem, onDecrementItem, on
         </div>
     )
 };
+
