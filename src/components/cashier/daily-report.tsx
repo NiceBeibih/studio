@@ -28,7 +28,7 @@ const paymentMethodLabels: Record<string, string> = {
 }
 
 const ReportToPrint = React.forwardRef<HTMLDivElement, { report: DailyReportData }>(({ report }, ref) => (
-    <div ref={ref} className="p-6 font-sans text-black bg-white">
+    <div className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
             <h1 className="text-2xl font-bold">IjoPOS Daily Sales Report</h1>
             <p className="text-sm">Generated on: {new Date(report.generatedAt).toLocaleString()}</p>
@@ -209,7 +209,9 @@ export default function DailyReport() {
                                     <div className='grid md:grid-cols-2 gap-4'>
                                         <div className="max-h-[60vh] overflow-y-auto p-1 border rounded-md my-4">
                                             <div className='hidden'>
-                                                <ReportToPrint ref={printRef} report={generatedReport} />
+                                                <div ref={printRef}>
+                                                    <ReportToPrint report={generatedReport} />
+                                                </div>
                                             </div>
                                             {/* Visible report */}
                                             <div className="p-6 font-sans text-foreground bg-card">

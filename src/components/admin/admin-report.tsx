@@ -22,7 +22,7 @@ const paymentMethodLabels: Record<string, string> = {
 }
 
 const ReportToPrint = React.forwardRef<HTMLDivElement, { report: DailyReportData }>(({ report }, ref) => (
-    <div ref={ref} className="p-6 font-sans text-black bg-white">
+    <div className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
             <h1 className="text-2xl font-bold">IjoPOS Daily Sales Report</h1>
             <p className="text-sm">Generated on: {new Date().toLocaleString()}</p>
@@ -202,7 +202,9 @@ export default function AdminReport() {
                         </Card>
                     </CardContent>
                     <div className="hidden">
-                       <ReportToPrint ref={printRef} report={selectedReport} />
+                       <div ref={printRef}>
+                          <ReportToPrint report={selectedReport} />
+                       </div>
                     </div>
                 </Card>
             ) : (

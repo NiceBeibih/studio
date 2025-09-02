@@ -28,7 +28,7 @@ const PrintBill = React.forwardRef<HTMLDivElement, { order: Order, paymentMethod
     const { order, paymentMethod } = props;
     const menuItems = dataManager.menuItems;
     return (
-    <div ref={ref} className="p-6 font-sans text-black bg-white">
+    <div className="p-6 font-sans text-black bg-white">
         <div className="text-center mb-6">
             <h1 className="text-3xl font-bold font-headline">Ijoijo</h1>
             <p className="text-xs">Jl. Raya No. 123, Kota Koding, 12345</p>
@@ -212,7 +212,9 @@ export default function BillingStation() {
                             </DialogHeader>
                             <div className="max-h-[60vh] overflow-y-auto p-1">
                                 <div className="hidden">
-                                     <PrintBill ref={billRef} order={selectedOrder} paymentMethod={selectedPaymentMethod ?? undefined} />
+                                     <div ref={billRef}>
+                                        <PrintBill order={selectedOrder} paymentMethod={selectedPaymentMethod ?? undefined} />
+                                     </div>
                                 </div>
                                 <div className="p-6 font-sans text-foreground bg-card">
                                     <div className="text-center mb-6">
