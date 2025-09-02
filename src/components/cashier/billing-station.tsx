@@ -231,7 +231,62 @@ export default function BillingStation() {
                                 <DialogTitle className="font-headline">Tagihan untuk {selectedOrder.table}</DialogTitle>
                             </DialogHeader>
                             <div className="max-h-[60vh] overflow-y-auto p-1">
-                                <PrintBill ref={billRef} order={selectedOrder} paymentMethod={selectedPaymentMethod ?? undefined} />
+                                <div className="hidden">
+                                     <PrintBill ref={billRef} order={selectedOrder} paymentMethod={selectedPaymentMethod ?? undefined} />
+                                </div>
+                                <div className="p-6 font-sans text-foreground bg-card">
+                                    <div className="text-center mb-6">
+                                        <h1 className="text-2xl font-bold">IjoPOS</h1>
+                                        <p className="text-sm text-muted-foreground">Terima kasih atas kunjungan Anda!</p>
+                                    </div>
+                                    <div className="mb-4 text-sm">
+                                        <p><strong>ID Pesanan:</strong> {selectedOrder.id}</p>
+                                        <p><strong>Meja:</strong> {selectedOrder.table}</p>
+                                        <p><strong>Tanggal:</strong> {new Date(selectedOrder.createdAt).toLocaleString()}</p>
+                                    </div>
+                                    <Separator className="my-4 bg-border" />
+                                    <ul className="text-sm">
+                                        {selectedOrder.items.map((item, index) => {
+                                            const menuItem = dataManager.menuItems.find(m => m.id === item.menuItemId);
+                                            const hasDiscount = item.discountAmount > 0;
+                                            return (
+                                                <li key={`${item.menuItemId}-${index}`} className="py-2 border-b border-border">
+                                                    <div className="flex justify-between">
+                                                      <span className="font-semibold">{menuItem?.name} x{item.quantity}</span>
+                                                      <span>Rp{(item.price * item.quantity).toLocaleString('id-ID')}</span>
+                                                    </div>
+                                                    {hasDiscount && (
+                                                        <div className="flex justify-between pl-4 text-xs text-green-500">
+                                                            <span>(Diskon)</span>
+                                                            <span>-Rp{(item.discountAmount * item.quantity).toLocaleString('id-ID')}</span>
+                                                        </div>
+                                                    )}
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                    <Separator className="my-4 bg-border" />
+                                    <div className='space-y-2 text-sm'>
+                                         <div className="flex justify-between">
+                                            <p>Subtotal</p>
+                                            <p>Rp{selectedOrder.subtotal.toLocaleString('id-ID')}</p>
+                                        </div>
+                                         {selectedOrder.totalDiscount > 0 && (
+                                            <div className="flex justify-between text-green-500">
+                                                <p>Total Diskon</p>
+                                                <p>- Rp{selectedOrder.totalDiscount.toLocaleString('id-ID')}</p>
+                                            </div>
+                                         )}
+                                         <div className="flex justify-between">
+                                            <p>Pajak (10%)</p>
+                                            <p>Rp{selectedOrder.tax.toLocaleString('id-ID')}</p>
+                                        </div>
+                                        <div className="flex justify-between font-bold text-lg">
+                                            <p>Total</p>
+                                            <p>Rp{selectedOrder.total.toLocaleString('id-ID')}</p>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                             <DialogFooter className="justify-between">
                                 <Button variant="secondary" onClick={handleEditOrder}><Pencil className="mr-2 h-4 w-4" /> Edit Pesanan</Button>
@@ -296,6 +351,7 @@ export default function BillingStation() {
 }
 
     
+
 
 
 
