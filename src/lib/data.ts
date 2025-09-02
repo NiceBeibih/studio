@@ -8,6 +8,11 @@ export type SteakVariant = "alacarte" | "mukbang";
 export type SteakPricingMethod = "per_item" | "per_kg";
 export type CookingLevel = "rare" | "medium-rare" | "medium" | "medium-well" | "well-done";
 
+export interface AvailableSteak {
+  id: string; // e.g., 'toma-1'
+  weightKg: number;
+}
+
 export interface BaseMenuItem {
   id: string;
   name: string;
@@ -19,7 +24,6 @@ export interface BaseMenuItem {
 export interface StandardMenuItem extends BaseMenuItem {
   itemType: "standard";
   price: number;
-  // stock is now managed by kitchen availability, not by a number
   discount?: {
     percentage: number;
     startDate?: Date;
@@ -31,9 +35,10 @@ export interface SteakMenuItem extends BaseMenuItem {
   itemType: "steak";
   variant: SteakVariant;
   pricingMethod: SteakPricingMethod;
-  pricePerKg?: number; // for premium/per_kg
-  price?: number; // for standard/per_item
+  pricePerKg?: number;
+  price?: number;
   sideDishCount: number;
+  availableStock?: AvailableSteak[];
   discount?: {
     percentage: number;
     startDate?: Date;
@@ -54,17 +59,17 @@ export type OrderItem = {
   id: string; // Unique ID for each item in the order
   menuItemId: string;
   quantity: number;
-  completedQuantity: number; // How many of the quantity are completed
-  completedQuantities: number[]; // Array of indices for completed items
+  completedQuantity: number;
+  completedQuantities: number[];
   price: number; // Price after discount and/or weight calculation
   originalPrice: number; // Original price before any modifications
   discountAmount: number; // Total discount for this line item
   status: OrderItemStatus;
   notes?: string;
-  // Steak-specific details
   cookingLevel?: CookingLevel;
-  sideDishes?: string[]; // Array of side dish names
-  weightKg?: number; // For per_kg steaks
+  sideDishes?: string[];
+  weightKg?: number;
+  steakStockId?: string; // e.g. 'toma-1'
 };
 
 export type TableType = "standard" | "extra";
@@ -164,11 +169,65 @@ const initialMenuItems: MenuItem[] = [
     { id: "3", name: "Spaghetti Carbonara", price: 110000, category: "Main Course", availability: "available", itemType: "standard" },
     { id: "4", name: "Tiramisu", price: 65000, category: "Dessert", availability: "available", itemType: "standard" },
     { id: "5", name: "Iced Tea", price: 25000, category: "Beverage", availability: "available", itemType: "standard" },
-    { id: "6", name: "Garlic Bread", price: 40000, category: "Appetizer", availability: "available", itemType: "standard", discount: {
-        percentage: 10,
-        startDate: new Date(new Date().setDate(new Date().getDate() - 2)),
-        endDate: new Date(new Date().setDate(new Date().getDate() + 5)),
-    }},
+    { 
+        id: "6", 
+        name: "Garlic Bread", 
+        price: 40000, 
+        category: "Appetizer", 
+        availability: "available", 
+        itemType: "standard", 
+        discount: {
+            percentage: 10,
+            startDate: new Date(new Date().setDate(new Date().getDate() - 2)),
+            endDate: new Date(new Date().setDate(new Date().getDate() + 5)),
+        }
+    },
+    {
+        id: 'steak-toma',
+        name: 'Tomahawk',
+        category: 'Steak Premium',
+        availability: 'available',
+        itemType: 'steak',
+        variant: 'alacarte',
+        pricingMethod: 'per_kg',
+        pricePerKg: 350000,
+        sideDishCount: 3,
+        availableStock: [
+            { id: 'toma-1', weightKg: 1.2 },
+            { id: 'toma-2', weightKg: 1.3 },
+        ]
+    },
+    {
+        id: 'steak-opribs',
+        name: 'OP Ribs',
+        category: 'Steak Premium',
+        availability: 'available',
+        itemType: 'steak',
+        variant: 'alacarte',
+        pricingMethod: 'per_kg',
+        pricePerKg: 320000,
+        sideDishCount: 3,
+        availableStock: [
+            { id: 'op-1', weightKg: 1.0 },
+            { id: 'op-2', weightKg: 1.1 },
+        ]
+    },
+    {
+        id: 'steak-picanha',
+        name: 'Picanha',
+        category: 'Steak Premium',
+        availability: 'available',
+        itemType: 'steak',
+        variant: 'alacarte',
+        pricingMethod: 'per_kg',
+        pricePerKg: 280000,
+        sideDishCount: 2,
+        availableStock: [
+            { id: 'pica-1', weightKg: 0.8 },
+            { id: 'pica-2', weightKg: 0.85 },
+            { id: 'pica-3', weightKg: 0.9 },
+        ]
+    }
 ];
 
 const initialOrders: Order[] = [];

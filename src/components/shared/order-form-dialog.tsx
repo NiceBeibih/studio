@@ -26,8 +26,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, MinusCircle, Plus, Minus, User } from "lucide-react";
-import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem, SideDish, KitchenStatus } from "@/lib/data";
+import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, Minus, Plus, User } from "lucide-react";
+import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem, SideDish, KitchenStatus, AvailableSteak } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
@@ -56,7 +56,7 @@ const orderFormSchema = z.object({
 const steakCustomizationSchema = z.object({
     cookingLevel: z.enum(["rare", "medium-rare", "medium", "medium-well", "well-done"]),
     sideDishes: z.array(z.string()),
-    weightKg: z.any().optional(),
+    steakStockId: z.string().min(1, "Please select an available steak piece."),
     notes: z.string().optional(),
 });
 
@@ -71,7 +71,7 @@ const isDiscountActive = (item: MenuItem) => {
     if (startDate && endDate) {
         return now >= startDate && now <= endDate;
     }
-    return true; // No date range means discount is always active
+    return true; 
 }
 
 interface OrderFormDialogProps {
@@ -83,7 +83,7 @@ interface OrderFormDialogProps {
 }
 
 export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tableName, onOrderUpdate }: OrderFormDialogProps) {
-  const [menuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
+  const [menuItemsData, setMenuItemsData] = useState<MenuItem[]>(dataManager.menuItems);
   const [steakSideDishes] = useState<SideDish[]>(dataManager.steakSideDishes);
   const [currentOrderItems, setCurrentOrderItems] = useState<OrderItem[]>([]);
   const [isSteakModalOpen, setIsSteakModalOpen] = useState(false);
@@ -130,11 +130,13 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
             setCurrentOrderItems([]);
         }
     }
+    // Refresh menu data when dialog opens
+    setMenuItemsData([...dataManager.menuItems]);
   }, [isOpen, orderToEdit, tableName, orderForm]);
 
   
   const handleAddOrIncrementItem = (menuItem: MenuItem) => {
-    if (menuItem.availability === 'sold-out') {
+    if (menuItem.availability === 'sold-out' || (menuItem.itemType === 'steak' && (!menuItem.availableStock || menuItem.availableStock.length === 0))) {
       toast({ title: "Item not available", description: `${menuItem.name} is currently sold out.`, variant: "destructive" });
       return;
     }
@@ -145,19 +147,16 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
           cookingLevel: 'medium',
           sideDishes: [],
           notes: '',
-          weightKg: menuItem.pricingMethod === 'per_kg' ? 0.2 : undefined
+          steakStockId: undefined,
       });
       setIsSteakModalOpen(true);
       return;
     }
 
-    // Handle standard items
-    const existingItem = currentOrderItems.find(i => i.menuItemId === menuItem.id && !i.cookingLevel); // Ensure it's not a steak
+    const existingItem = currentOrderItems.find(i => i.menuItemId === menuItem.id && !i.cookingLevel); 
     if (existingItem) {
-      // Just increment quantity
       setCurrentOrderItems(prev => prev.map(i => i.id === existingItem.id ? { ...i, quantity: i.quantity + 1, status: 'pending', completedQuantities: [], completedQuantity: 0 } : i));
     } else {
-      // Add new standard item
       const discountActive = isDiscountActive(menuItem);
       const originalPrice = (menuItem as StandardMenuItem).price;
       const discountPercentage = discountActive ? ((menuItem as StandardMenuItem).discount?.percentage ?? 0) : 0;
@@ -194,16 +193,18 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
   }
 
   const handleSteakSubmit = (data: SteakCustomizationValues) => {
-    if (!selectedSteak) return;
-    
+    if (!selectedSteak || !data.steakStockId) return;
+
+    const chosenStock = selectedSteak.availableStock?.find(s => s.id === data.steakStockId);
+    if (!chosenStock) {
+        toast({ title: "Error", description: "Selected steak piece is not available.", variant: "destructive"});
+        return;
+    }
+
+    const weightValue = chosenStock.weightKg;
     let originalPrice = 0;
-    const weightValue = parseFloat(String(data.weightKg));
 
     if (selectedSteak.pricingMethod === 'per_kg') {
-      if (!weightValue || weightValue <= 0) {
-        steakForm.setError("weightKg", { type: "manual", message: "Weight must be positive."});
-        return;
-      }
       originalPrice = (selectedSteak.pricePerKg || 0) * weightValue;
     } else {
       originalPrice = selectedSteak.price || 0;
@@ -218,7 +219,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
     const newSteakOrderItem: OrderItem = {
       id: `orditem-${Date.now()}`,
       menuItemId: selectedSteak.id,
-      quantity: 1, // Each customized steak is a unique item in the order
+      quantity: 1,
       price: priceAfterDiscount,
       originalPrice: originalPrice,
       discountAmount: discountAmount,
@@ -226,6 +227,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
       sideDishes: data.sideDishes,
       weightKg: weightValue,
       notes: data.notes,
+      steakStockId: data.steakStockId,
       status: 'pending',
       completedQuantity: 0,
       completedQuantities: [],
@@ -266,7 +268,35 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
     const { subtotal, totalDiscount, tax, total } = calculateTotals();
     const username = localStorage.getItem("username") || "unknown";
 
+    // Update stock for steaks that were ordered
+    currentOrderItems.forEach(orderItem => {
+        if(orderItem.steakStockId) {
+            const menuItem = dataManager.menuItems.find(mi => mi.id === orderItem.menuItemId) as SteakMenuItem;
+            if(menuItem && menuItem.availableStock) {
+                menuItem.availableStock = menuItem.availableStock.filter(s => s.id !== orderItem.steakStockId);
+                if (menuItem.availableStock.length === 0) {
+                    menuItem.availability = 'sold-out';
+                }
+            }
+        }
+    });
+
     if (orderToEdit) {
+        // Return old steak stock before applying new one
+        orderToEdit.items.forEach(oldItem => {
+            if(oldItem.steakStockId) {
+                const menuItem = dataManager.menuItems.find(mi => mi.id === oldItem.menuItemId) as SteakMenuItem;
+                if(menuItem) {
+                    if(!menuItem.availableStock) menuItem.availableStock = [];
+                    // Avoid re-adding if it's in the new order too
+                    if(!currentOrderItems.some(newItem => newItem.steakStockId === oldItem.steakStockId)) {
+                       menuItem.availableStock.push({ id: oldItem.steakStockId, weightKg: oldItem.weightKg! });
+                       menuItem.availability = 'available';
+                    }
+                }
+            }
+        });
+
         const updatedOrder: Order = {
             ...orderToEdit,
             pax: data.pax,
@@ -451,6 +481,27 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
             </DialogHeader>
             <Form {...steakForm}>
                 <form id="steak-form" onSubmit={steakForm.handleSubmit(handleSteakSubmit)} className="space-y-4 py-4">
+                    <FormField control={steakForm.control} name="steakStockId" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Pilih Potongan Daging</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Pilih potongan & berat..." />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {selectedSteak?.availableStock?.map((s, i) => (
+                                        <SelectItem key={s.id} value={s.id}>
+                                            Potongan #{i + 1} - {s.weightKg} kg
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )}/>
+
                     <FormField control={steakForm.control} name="cookingLevel" render={({ field }) => (
                         <FormItem><FormLabel>Tingkat Kematangan</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger>
@@ -466,12 +517,6 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
                         </Select><FormMessage />
                         </FormItem>
                     )} />
-
-                    {selectedSteak?.pricingMethod === 'per_kg' && (
-                        <FormField control={steakForm.control} name="weightKg" render={({ field }) => (
-                            <FormItem><FormLabel>Berat (kg)</FormLabel><FormControl><Input type="number" step="0.1" {...field} placeholder="Contoh: 1.2" /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                    )}
 
                     <FormField control={steakForm.control} name="sideDishes" render={() => (
                         <FormItem>
@@ -533,6 +578,7 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                 let originalPriceDisplay = '';
 
                 const discountActive = isDiscountActive(item);
+                const isAvailable = item.availability === 'available' && (item.itemType === 'standard' || (item.itemType === 'steak' && item.availableStock && item.availableStock.length > 0));
 
                 if (item.itemType === 'standard') {
                     const priceAfterDiscount = discountActive ? item.price * (1 - (item.discount?.percentage ?? 0) / 100) : item.price;
@@ -564,7 +610,7 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                         <div>
                             <div className="flex items-center gap-2 font-medium">
                                 <span>{item.name}</span>
-                                {item.itemType === 'steak' && <Badge variant="outline">Steak</Badge>}
+                                {item.itemType === 'steak' && <Badge variant="outline">Steak ({item.availableStock?.length || 0})</Badge>}
                                 {isDiscount && <Badge variant="destructive">{item.discount?.percentage}%</Badge>}
                             </div>
                             <div className="flex items-center gap-2">
@@ -579,7 +625,7 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            {item.availability === 'sold-out' ? (
+                            {!isAvailable ? (
                                 <Badge variant="destructive">Habis</Badge>
                             ) : (
                                 <Button size="sm" variant="outline" onClick={() => onAddItem(item)}>
