@@ -227,7 +227,6 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
       cookingLevel: data.cookingLevel,
       sideDishes: data.sideDishes,
       weightKg: weightValue,
-      notes: data.notes,
       steakStockId: data.steakStockId,
       status: 'pending',
       completedQuantity: 0,
@@ -492,7 +491,9 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
                                     </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                    {selectedSteak?.availableStock?.map((s, i) => (
+                                    {selectedSteak?.availableStock?.filter(s => 
+                                        !currentOrderItems.some(item => item.steakStockId === s.id)
+                                    ).map((s, i) => (
                                         <SelectItem key={s.id} value={s.id}>
                                             Potongan #{i + 1} - {s.weightKg} kg
                                         </SelectItem>
