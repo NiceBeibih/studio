@@ -19,7 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PlusCircle, Trash, Utensils, Move, Merge, CalendarClock, PackageOpen, List, ShoppingCart, Users, Check, Clock } from "lucide-react";
-import type { Order, TableData, OrderItemStatus } from "@/lib/data";
+import type { Order, TableData, OrderItem } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -45,7 +45,7 @@ const addExtraTableSchema = z.object({
 type ReservationFormValues = z.infer<typeof reservationFormSchema>;
 type AddExtraTableFormValues = z.infer<typeof addExtraTableSchema>;
 
-const getKitchenStatusBadge = (items: { status: OrderItemStatus }[]) => {
+const getKitchenStatusBadge = (items: OrderItem[]) => {
     if (!items || items.length === 0) return null;
 
     const completedCount = items.filter(i => i.status === 'completed').length;
@@ -554,4 +554,3 @@ export default function OrderStation() {
     
 
     
-
