@@ -1,13 +1,16 @@
-import KitchenAvailabilityManager from '@/components/quality-control/kitchen-availability-manager';
 
-export default function KitchenAvailabilityPage() {
+import ActiveOrdersList from '@/components/quality-control/active-orders-list';
+
+export default function KitchenActiveOrdersPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold font-headline">Pusat Ketersediaan Menu</h1>
-        <p className="text-muted-foreground">Kelola item menu mana yang tersedia atau habis untuk hari ini.</p>
+        <h1 className="text-3xl font-bold font-headline">Pesanan Aktif</h1>
+        <p className="text-muted-foreground">Proses pesanan yang masuk dan tandai item saat selesai.</p>
       </div>
-      <KitchenAvailabilityManager />
+      <ActiveOrdersList />
     </div>
   );
 }
+
+    
