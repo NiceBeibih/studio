@@ -24,11 +24,12 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Role } from "@/lib/auth";
 import { format } from "date-fns";
 import { id } from 'date-fns/locale';
+import { cn } from "@/lib/utils";
 
 type NavRole = 'admin' | 'waitstaff' | 'cashier' | 'stock-keeper' | 'quality-control-kitchen';
 
@@ -245,6 +246,9 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
                         </Button>
                         </SheetTrigger>
                         <SheetContent side="left" className="w-20 p-0 flex flex-col bg-card">
+                            <SheetHeader>
+                                <SheetTitle className={cn("sr-only")}>Main Navigation</SheetTitle>
+                            </SheetHeader>
                             <NavContent />
                         </SheetContent>
                     </Sheet>
