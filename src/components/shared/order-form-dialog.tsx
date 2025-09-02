@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, Minus, Plus, User, Coffee, Pizza } from "lucide-react";
+import { PlusCircle, Trash, List, ShoppingCart, PercentCircle, CookingPot, Minus, Plus, User, Coffee, Pizza, Salad } from "lucide-react";
 import type { Order, MenuItem, OrderItem, SteakMenuItem, CookingLevel, StandardMenuItem, SideDish, KitchenStatus, AvailableSteak } from "@/lib/data";
 import { dataManager } from "@/lib/data";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -571,7 +571,7 @@ export default function OrderFormDialog({ isOpen, onOpenChange, orderToEdit, tab
 // Extracted Menu List Component
 const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddItem: (item: MenuItem) => void}) => {
     
-    const foodCategories = ["Main Course", "Appetizer", "Dessert", "Steak Premium"];
+    const foodCategories = ["Main Course", "Appetizer", "Dessert", "Steak Premium", "Salad"];
 
     const { foods, drinks } = useMemo(() => {
         const foods: { [key: string]: MenuItem[] } = {};
@@ -672,7 +672,13 @@ const MenuItemsList = ({ menuItems, onAddItem }: { menuItems: MenuItem[], onAddI
                     <Accordion type="multiple" className="w-full" defaultValue={Object.keys(foods)}>
                         {Object.entries(foods).map(([category, items]) => (
                             <AccordionItem value={category} key={category}>
-                                <AccordionTrigger>{category}</AccordionTrigger>
+                                <AccordionTrigger>
+                                  <div className="flex items-center gap-2">
+                                     {category === 'Salad' && <Salad className="w-5 h-5"/>}
+                                     {category !== 'Salad' && <Pizza className="w-5 h-5"/>}
+                                     {category}
+                                  </div>
+                                </AccordionTrigger>
                                 <AccordionContent>
                                     {renderCategory(items)}
                                 </AccordionContent>

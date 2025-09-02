@@ -171,12 +171,12 @@ const initialMenuItems: MenuItem[] = [
     { id: "spaghetti-pc", name: "Spaghetti Pesto Chicken", price: 90000, category: "Main Course", availability: "available", itemType: "standard" },
 
     // Salad
-    { id: "salad-rc4", name: "Salad Roll Chicken (4pcs)", price: 55000, category: "Appetizer", availability: "available", itemType: "standard" },
-    { id: "salad-rc8", name: "Salad Roll Chicken (8pcs)", price: 85000, category: "Appetizer", availability: "available", itemType: "standard" },
-    { id: "salad-rsb", name: "Salad Roll Smoke Brisket", price: 95000, category: "Appetizer", availability: "available", itemType: "standard" },
-    { id: "salad-ma", name: "Salad Mix Avocado", price: 60000, category: "Appetizer", availability: "available", itemType: "standard" },
-    { id: "salad-mc", name: "Salad Mix Chicken", price: 75000, category: "Appetizer", availability: "available", itemType: "standard" },
-    { id: "salad-mb", name: "Salad Mix Brisket", price: 85000, category: "Appetizer", availability: "available", itemType: "standard" },
+    { id: "salad-rc4", name: "Salad Roll Chicken (4pcs)", price: 55000, category: "Salad", availability: "available", itemType: "standard" },
+    { id: "salad-rc8", name: "Salad Roll Chicken (8pcs)", price: 85000, category: "Salad", availability: "available", itemType: "standard" },
+    { id: "salad-rsb", name: "Salad Roll Smoke Brisket", price: 95000, category: "Salad", availability: "available", itemType: "standard" },
+    { id: "salad-ma", name: "Salad Mix Avocado", price: 60000, category: "Salad", availability: "available", itemType: "standard" },
+    { id: "salad-mc", name: "Salad Mix Chicken", price: 75000, category: "Salad", availability: "available", itemType: "standard" },
+    { id: "salad-mb", name: "Salad Mix Brisket", price: 85000, category: "Salad", availability: "available", itemType: "standard" },
 
     // Other existing items
     { id: "1", name: "Margherita Pizza", price: 125000, category: "Main Course", availability: "available", itemType: "standard" },
