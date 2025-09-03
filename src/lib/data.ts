@@ -304,6 +304,8 @@ class DataManager {
     public steakSideDishes: SideDish[];
     public inventoryItems: InventoryItem[];
     public orders: Order[];
+    public historicalOrders: Order[]; // For long-term storage
+    public salesTarget: number; // Monthly sales target
     public tables: TableData[];
     public inventoryLogs: InventoryLog[];
     public dailyReports: DailyReportData[];
@@ -314,6 +316,7 @@ class DataManager {
     private constructor() {
         this.userManager = new UserManager();
         this.steakSideDishes = JSON.parse(JSON.stringify(initialSideDishes));
+        this.salesTarget = 50000000; // Default sales target
 
         this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
             if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'updatedAt' || key === 'reservationDateTime') {
@@ -343,6 +346,8 @@ class DataManager {
             }
             return value;
         });
+
+        this.historicalOrders = [];
 
         this.tables = [
             { id: "1", name: "Table 1", type: "standard" },
@@ -391,17 +396,24 @@ class DataManager {
     }
     
     public resetDailyData() {
-        // Reset orders to a clean state, removing all transactions
+        // Archive closed orders to historical data
+        this.historicalOrders.push(...this.orders.filter(o => o.status === 'closed'));
+        
+        // Reset only daily transactional data
         this.orders = [];
-        this.orderCounter = 1; // Reset order counter
+        this.orderCounter = 1;
+        
+        // Reset menu availability (especially for steaks)
         this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
              if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'updatedAt' || key === 'reservationDateTime') {
                 return new Date(value);
             }
             return value;
         });
-        // You could also reset inventory logs if needed
-        // this.inventoryLogs = [];
+    }
+
+    public setSalesTarget(newTarget: number) {
+        this.salesTarget = newTarget;
     }
 }
 
