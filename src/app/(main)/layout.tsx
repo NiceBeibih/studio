@@ -24,6 +24,7 @@ import {
   TrendingUp,
   ClipboardCheck,
   CookingPot,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -44,6 +45,7 @@ const navItems: Record<NavRole, { href: string; label: string; icon: ReactNode }
     { href: "/admin/tables", label: "Tables", icon: <Armchair className="w-5 h-5" /> },
     { href: "/admin/users", label: "Users", icon: <Users className="w-5 h-5" /> },
     { href: "/admin/reports", label: "Reports", icon: <FileText className="w-5 h-5" /> },
+    { href: "/admin/settings", label: "Settings", icon: <Settings className="w-5 h-5" /> },
   ],
   waitstaff: [
     { href: "/waitstaff", label: "Orders", icon: <ClipboardList className="w-5 h-5" /> },
@@ -268,5 +270,3 @@ const RoleBasedLayout = ({ children }: { children: ReactNode }) => {
 };
 
 export default RoleBasedLayout;
-
-    

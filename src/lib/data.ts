@@ -163,6 +163,10 @@ export type DailyReportData = {
     closedOrders: Order[];
 }
 
+export type AppSettings = {
+    disableForcePrint: boolean;
+};
+
 const initialMenuItems: MenuItem[] = [
     // Spaghetti
     { id: "spaghetti-cb", name: "Spaghetti Carbonara Brisket", price: 115000, category: "Main Course", availability: "available", itemType: "standard" },
@@ -312,11 +316,13 @@ class DataManager {
     public purchaseRequests: PurchaseRequest[];
     public userManager: UserManager;
     public orderCounter: number;
+    public appSettings: AppSettings;
 
     private constructor() {
         this.userManager = new UserManager();
         this.steakSideDishes = JSON.parse(JSON.stringify(initialSideDishes));
         this.salesTarget = 50000000; // Default sales target
+        this.appSettings = { disableForcePrint: false };
 
         this.menuItems = JSON.parse(JSON.stringify(initialMenuItems), (key, value) => {
             if (key === 'startDate' || key === 'endDate' || key === 'createdAt' || key === 'updatedAt' || key === 'reservationDateTime') {
@@ -414,6 +420,10 @@ class DataManager {
 
     public setSalesTarget(newTarget: number) {
         this.salesTarget = newTarget;
+    }
+
+    public updateAppSettings(newSettings: AppSettings) {
+        this.appSettings = newSettings;
     }
 }
 

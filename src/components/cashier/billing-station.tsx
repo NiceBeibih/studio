@@ -89,6 +89,7 @@ PrintBill.displayName = 'PrintBill';
 
 export default function BillingStation() {
     const [orders, setOrders] = useState<Order[]>(dataManager.orders);
+    const [appSettings, setAppSettings] = useState(dataManager.appSettings);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
     const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
@@ -100,6 +101,7 @@ export default function BillingStation() {
 
     const refreshState = () => {
         setOrders([...dataManager.orders]);
+        setAppSettings(dataManager.appSettings);
     };
 
     // This effect will re-sync the component state if the global dataManager changes
@@ -310,9 +312,11 @@ export default function BillingStation() {
                             <Button onClick={handleCloseBill} disabled={!selectedPaymentMethod}>
                                 Konfirmasi Pembayaran
                             </Button>
-                            <Button onClick={handleCloseAndPrintBill} disabled={!selectedPaymentMethod}>
-                                <Printer className="mr-2 h-4 w-4" /> Cetak & Konfirmasi
-                            </Button>
+                            {!appSettings.disableForcePrint && (
+                                <Button onClick={handleCloseAndPrintBill} disabled={!selectedPaymentMethod}>
+                                    <Printer className="mr-2 h-4 w-4" /> Cetak & Konfirmasi
+                                </Button>
+                            )}
                         </div>
                     </DialogFooter>
                 </DialogContent>
