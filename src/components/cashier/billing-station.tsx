@@ -1,8 +1,7 @@
 
-
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import type { Order, MenuItem, OrderItem, PaymentMethod } from '@/lib/data';
 import { dataManager } from '@/lib/data';
 import { useReactToPrint } from 'react-to-print';
@@ -176,6 +175,28 @@ export default function BillingStation() {
         handleCloseBill();
     }
 
+    const memoizedHandlePrint = useCallback(() => {
+        if (handlePrint) {
+            handlePrint();
+        }
+    }, [handlePrint]);
+
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.ctrlKey && event.key === 'p') {
+                if (selectedOrder && !isPaymentDialogOpen && !isOrderFormOpen) {
+                    event.preventDefault();
+                    memoizedHandlePrint();
+                }
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [selectedOrder, isPaymentDialogOpen, isOrderFormOpen, memoizedHandlePrint]);
+
     const openOrders = orders.filter(o => o.status === 'open');
 
     return (
@@ -211,6 +232,7 @@ export default function BillingStation() {
                         <>
                             <DialogHeader>
                                 <DialogTitle className="font-headline">Tagihan untuk {selectedOrder.table}</DialogTitle>
+                                <DialogDescription>Gunakan Ctrl+P untuk mencetak tagihan ini.</DialogDescription>
                             </DialogHeader>
                             <div className="max-h-[60vh] overflow-y-auto p-1">
                                 <div className="hidden">
@@ -335,4 +357,5 @@ export default function BillingStation() {
             )}
         </>
     );
-}
+
+    
